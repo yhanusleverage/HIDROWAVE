@@ -8,23 +8,14 @@ import {
   type InstrLabels,
 } from '@/lib/instruction-labels';
 import { repairSensorValveStep } from '@/lib/rule-procedure/repair-sensor-valve';
+import { sensorValveActuators } from '@/lib/rule-procedure/compile-procedure';
 
 type ProcedureCopy = {
   stepSensorValve: string;
   stepSetRelay: string;
   stepWait: string;
   stepHoldChemical: string;
-  valveOpen: string;
-  valveClosed: string;
 };
-
-function duringLabel(step: Extract<ProcedureStep, { type: 'sensor_valve' }>): string {
-  return step.valveStart === 'open' ? 'ON' : 'OFF';
-}
-
-function afterLabel(step: Extract<ProcedureStep, { type: 'sensor_valve' }>): string {
-  return step.valveFinish === 'open' ? 'ON' : 'OFF';
-}
 
 export function formatProcedureStepPreview(
   step: ProcedureStep,
@@ -45,8 +36,14 @@ export function formatProcedureStepPreview(
       );
       const mode =
         normalized.sensor.operator === '==' ? 'enquanto for' : 'enquanto não for';
-      const relay = normalized.actuator.relayIndex;
-      return `${name}: ${mode} ${levelPhrase || 'nível'} · R${relay} ${duringLabel(normalized)} → ${afterLabel(normalized)}`;
+      const relay = sensorValveActuators(normalized)
+        .map((item) => {
+          const wait = item.whileOn === false ? 'OFF' : 'ON';
+          const arrive = item.arriveOn === true ? 'ON' : 'OFF';
+          return `R${item.relayIndex} ${wait}→${arrive}`;
+        })
+        .join(' + ');
+      return `${name}: ${mode} ${levelPhrase || 'nível'} · ${relay}`;
     }
     case 'set_relay': {
       const name = normalized.label?.trim() || p.stepSetRelay;

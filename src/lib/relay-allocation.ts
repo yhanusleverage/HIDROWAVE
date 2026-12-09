@@ -688,6 +688,38 @@ export function validateEcDilutionSlaveFields(
     return { ok: false, error: 'Dreno e reposição não podem ser o mesmo relé Atlas.' };
   }
 
+  const matesOf = (key: string): number[] => {
+    const raw = config[key];
+    if (!Array.isArray(raw)) return [];
+    const out: number[] = [];
+    for (const item of raw) {
+      const n = Math.floor(Number(item));
+      if (!Number.isFinite(n) || n < 0 || n > 7 || out.includes(n)) continue;
+      out.push(n);
+      if (out.length > 3) {
+        return out;
+      }
+    }
+    return out;
+  };
+  const drainMates = matesOf('dilution_drain_mates');
+  const fillMates = matesOf('dilution_fill_mates');
+  if (drainMates.length > 3 || fillMates.length > 3) {
+    return { ok: false, error: 'No máximo 3 relés extra por dreno e por reposição.' };
+  }
+  if (drainMates.includes(drainRelay)) {
+    return { ok: false, error: 'Um relé extra de dreno repete o relé principal.' };
+  }
+  if (fillMates.includes(fillRelay)) {
+    return { ok: false, error: 'Um relé extra de reposição repete o relé principal.' };
+  }
+  if (drainMac === fillMac) {
+    const drainUsed = new Set<number>([drainRelay, ...drainMates]);
+    if (drainUsed.has(fillRelay) || fillMates.some((relay) => drainUsed.has(relay))) {
+      return { ok: false, error: 'Dreno e reposição não podem repetir o mesmo relé Atlas.' };
+    }
+  }
+
   return { ok: true };
 }
 

@@ -191,8 +191,8 @@ async function savePhPumpFlow(
     body: JSON.stringify({
       ...existing,
       device_id: deviceId,
-      flow_rate_ph_up: kind === 'ph_up' ? q : numericOr(existing.flow_rate_ph_up, 1),
-      flow_rate_ph_down: kind === 'ph_down' ? q : numericOr(existing.flow_rate_ph_down, 1),
+      flow_rate_ph_up: kind === 'ph_up' ? q : numericOr(existing.flow_rate_ph_up, 0),
+      flow_rate_ph_down: kind === 'ph_down' ? q : numericOr(existing.flow_rate_ph_down, 0),
     }),
   });
   if (!res.ok) {

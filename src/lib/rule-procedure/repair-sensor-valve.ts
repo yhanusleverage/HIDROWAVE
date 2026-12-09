@@ -26,8 +26,8 @@ export function repairSensorValveStep(step: ProcedureStep): ProcedureStep {
 
   if (valveStart === 'closed' && valveFinish === 'open') {
     valveStart = 'open';
-    valveFinish = 'closed';
   }
+  valveFinish = 'closed';
 
   let sensor = { ...step.sensor };
   if (

@@ -68,6 +68,14 @@ export interface DeviceStatus {
   manual_override?: boolean;
   locked_relays?: number[];
   reboot_count?: number; // ✅ Contador de reinicios/reboots
+  // Nivel del reservorio (cultivo) — device_status.level_1..4 / water_level
+  level_1?: boolean;
+  level_2?: boolean;
+  level_3?: boolean;
+  level_4?: boolean;
+  water_level?: string;
+  water_level_ok?: boolean;
+  levels_simulated?: boolean;
   total_rules?: number;
   total_evaluations?: number;
   total_actions?: number;

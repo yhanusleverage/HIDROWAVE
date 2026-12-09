@@ -30,6 +30,8 @@ export type ControllerConfigChange = {
   dilution_fill_relay?: number;
   dilution_drain_slave_mac?: string;
   dilution_fill_slave_mac?: string;
+  dilution_drain_mates?: number[];
+  dilution_fill_mates?: number[];
   nutrients?: Array<Record<string, unknown>>;
   k_value?: number;
   k_acid?: number;
@@ -121,6 +123,18 @@ export function pickControllerConfigChange(
   if (dilDrainMac !== undefined) out.dilution_drain_slave_mac = dilDrainMac;
   const dilFillMac = dilutionMac(raw.dilution_fill_slave_mac);
   if (dilFillMac !== undefined) out.dilution_fill_slave_mac = dilFillMac;
+  if (Array.isArray(raw.dilution_drain_mates)) {
+    out.dilution_drain_mates = raw.dilution_drain_mates
+      .map((item) => Math.floor(Number(item)))
+      .filter((n) => Number.isFinite(n) && n >= 0 && n <= 7)
+      .slice(0, 3);
+  }
+  if (Array.isArray(raw.dilution_fill_mates)) {
+    out.dilution_fill_mates = raw.dilution_fill_mates
+      .map((item) => Math.floor(Number(item)))
+      .filter((n) => Number.isFinite(n) && n >= 0 && n <= 7)
+      .slice(0, 3);
+  }
   if (Array.isArray(raw.nutrients)) {
     out.nutrients = raw.nutrients.filter(
       (item): item is Record<string, unknown> => !!item && typeof item === 'object'

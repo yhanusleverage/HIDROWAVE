@@ -300,9 +300,16 @@ export interface AppTranslations {
       timeoutHint: string;
       valveDuring: string;
       valveOnReach: string;
+      /** Texto fijo: al llegar al nivel los relés del paso se cierran. */
+      valveClosesOnLevel: string;
       valveOpen: string;
       valveClosed: string;
       sensorValveActuationHint: string;
+      addStepRelay: string;
+      removeStepRelay: string;
+      sameStepRelayHint: string;
+      relayWhile: string;
+      relayArrive: string;
       target: string;
       relay: string;
       atlasMac: string;
@@ -927,6 +934,10 @@ export interface AppTranslations {
       recirculationSec: string;
       calibIntroBefore: string;
       calibIntroAfter: string;
+      flowMissingTitle: string;
+      flowMissingBody: string;
+      flowMissingButton: string;
+      flowMissingToast: string;
       pvDebug: string;
       debugButton: string;
       debugTitle: string;
@@ -966,6 +977,7 @@ export interface AppTranslations {
       atlasCount: string;
       drainRelay: string;
       fillRelay: string;
+      addRelay: string;
       relaysTitle: string;
       remaining: string;
       stateDraining: string;
@@ -1154,6 +1166,17 @@ export interface AppTranslations {
       toastLoadError: string;
       toastResetOk: string;
       toastResetFail: string;
+      calcOpen: string;
+      calcBottle: string;
+      calcBottlePrice: string;
+      calcPrice: string;
+      calcTotal: string;
+      calcSinceCycle: string;
+      calcSave: string;
+      calcSaving: string;
+      calcSaved: string;
+      calcSaveFail: string;
+      calcSaveInvalid: string;
     };
   };
   dispositivos: {
@@ -1162,6 +1185,35 @@ export interface AppTranslations {
     freeMemory: string;
     reboots: string;
     clickConfigure: string;
+    waterLevel: string;
+    levelEmpty: string;
+    levelLow: string;
+    levelMedium: string;
+    levelHigh: string;
+    tempWaterShort: string;
+    ecShort: string;
+    phShort: string;
+    cycleStart: string;
+    cycleWeek: string;
+    cycleDays: string;
+    nutrientCost: string;
+    noCycle: string;
+    transferButton: string;
+    transferTitle: string;
+    transferExplain: string;
+    recipientEmail: string;
+    passwordConfirm: string;
+    transferConfirm: string;
+    toastTransferSent: string;
+    toastTransferError: string;
+    toastPasswordWrong: string;
+    pendingIncomingTitle: string;
+    acceptTransfer: string;
+    rejectTransfer: string;
+    toastTransferAccepted: string;
+    toastTransferRejected: string;
+    toastTransferFailed: string;
+    incomingFrom: string;
     statsTitle: string;
     onlineDevices: string;
     withWarnings: string;
@@ -1199,6 +1251,7 @@ export interface AppTranslations {
     toastAssignError: string;
     panel: {
       locationFallback: string;
+      technicalTitle: string;
       status: string;
       lastConnection: string;
       na: string;

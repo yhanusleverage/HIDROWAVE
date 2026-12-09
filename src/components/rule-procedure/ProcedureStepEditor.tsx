@@ -11,6 +11,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { hydraulicRoleCopy } from '@/lib/translations/app/procedure-roles';
 import type { ActuatorRelayOption } from '@/lib/actuator-relay-options';
 import { ActuatorRelaySelect } from '@/components/rule-procedure/ActuatorRelaySelect';
+import { SENSOR_VALVE_MATE_MAX } from '@/lib/rule-procedure/compile-procedure';
 import type { DosingPumpOption } from '@/lib/dosing-pump-options';
 import {
   calculateDoseDurationSeconds,
@@ -27,6 +28,180 @@ const INVOKE_FN_OPTIONS: Array<{ roleId: HydraulicRoleId; ruleId: string }> = [
   { roleId: 'drain_valve', ruleId: FN_RULE_IDS.drain_valve },
   { roleId: 'recharge_pump', ruleId: FN_RULE_IDS.recharge_pump },
 ];
+
+function RelayPhasePair({
+  actuator,
+  whileLabel,
+  arriveLabel,
+  onChange,
+}: {
+  actuator: ActuatorRef;
+  whileLabel: string;
+  arriveLabel: string;
+  onChange: (next: ActuatorRef) => void;
+}) {
+  const waiting = actuator.whileOn !== false;
+  const arriving = actuator.arriveOn === true;
+  const chip = (on: boolean) =>
+    `flex-1 text-center py-2 text-sm rounded-md ${on ? 'bg-aqua-500 text-white' : 'text-dark-textSecondary'}`;
+  return (
+    <div className="grid grid-cols-2 gap-2 pl-1">
+      <div>
+        <div className="text-[11px] text-dark-textSecondary mb-1">{whileLabel}</div>
+        <div className="flex border border-dark-border rounded-lg overflow-hidden">
+          <button type="button" className={chip(waiting)} onClick={() => onChange({ ...actuator, whileOn: true })}>
+            ON
+          </button>
+          <button type="button" className={chip(!waiting)} onClick={() => onChange({ ...actuator, whileOn: false })}>
+            OFF
+          </button>
+        </div>
+      </div>
+      <div>
+        <div className="text-[11px] text-dark-textSecondary mb-1">{arriveLabel}</div>
+        <div className="flex border border-dark-border rounded-lg overflow-hidden">
+          <button type="button" className={chip(arriving)} onClick={() => onChange({ ...actuator, arriveOn: true })}>
+            ON
+          </button>
+          <button type="button" className={chip(!arriving)} onClick={() => onChange({ ...actuator, arriveOn: false })}>
+            OFF
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function sameDeviceOption(primary: ActuatorRef, option: ActuatorRelayOption): boolean {
+  if (option.kind !== primary.target) return false;
+  if (primary.target !== 'slave') return true;
+  return (option.slaveMac ?? '').trim().toUpperCase() === (primary.slaveMac ?? '').trim().toUpperCase();
+}
+
+const mateSquareClass =
+  'shrink-0 h-11 w-11 rounded-lg border border-dark-border bg-dark-surface text-3xl leading-none font-medium text-dark-text hover:border-aqua-500 flex items-center justify-center';
+
+function SensorValveMates({
+  step,
+  options,
+  addLabel,
+  removeLabel,
+  hint,
+  whileLabel,
+  arriveLabel,
+  onChange,
+  primary,
+}: {
+  step: Extract<ProcedureStep, { type: 'sensor_valve' }>;
+  options: ActuatorRelayOption[];
+  addLabel: string;
+  removeLabel: string;
+  hint: string;
+  whileLabel: string;
+  arriveLabel: string;
+  onChange: (step: ProcedureStep) => void;
+  primary: ReactNode;
+}) {
+  const mates = step.mates ?? [];
+  const pool = options.filter((option) => sameDeviceOption(step.actuator, option));
+  const used = new Set<number>([step.actuator.relayIndex, ...mates.map((mate) => mate.relayIndex)]);
+  const free = pool.find((option) => !used.has(option.relayId));
+
+  const setMate = (index: number, actuator: ActuatorRef) => {
+    if (actuator.target !== step.actuator.target) return;
+    if (
+      step.actuator.target === 'slave' &&
+      (actuator.slaveMac ?? '').trim().toUpperCase() !== (step.actuator.slaveMac ?? '').trim().toUpperCase()
+    ) {
+      return;
+    }
+    if (actuator.relayIndex === step.actuator.relayIndex) return;
+    if (mates.some((mate, mateIndex) => mateIndex !== index && mate.relayIndex === actuator.relayIndex)) return;
+    const next = mates.slice();
+    next[index] = {
+      ...actuator,
+      whileOn: mates[index]?.whileOn,
+      arriveOn: mates[index]?.arriveOn,
+    };
+    onChange({ ...step, mates: next });
+  };
+
+  const addMate = () => {
+    if (!free || mates.length >= SENSOR_VALVE_MATE_MAX) return;
+    onChange({
+      ...step,
+      mates: [
+        ...mates,
+        {
+          target: free.kind,
+          relayIndex: free.relayId,
+          slaveMac: free.slaveMac,
+          label: free.label,
+        },
+      ],
+    });
+  };
+
+  return (
+    <div className="space-y-2">
+      <div className="flex items-end gap-2">
+        <div className="min-w-0 flex-1">{primary}</div>
+        {mates.length < SENSOR_VALVE_MATE_MAX && free ? (
+          <button type="button" onClick={addMate} className={mateSquareClass} aria-label={addLabel} title={addLabel}>
+            +
+          </button>
+        ) : (
+          <span className="shrink-0 h-11 w-11" aria-hidden />
+        )}
+      </div>
+      <RelayPhasePair
+        actuator={step.actuator}
+        whileLabel={whileLabel}
+        arriveLabel={arriveLabel}
+        onChange={(actuator) => onChange({ ...step, actuator })}
+      />
+      {mates.map((mate, index) => (
+        <div key={`${mate.target}-${mate.slaveMac ?? ''}-${index}`} className="space-y-2">
+        <div className="flex items-end gap-2">
+          <div className="min-w-0 flex-1">
+            <ActuatorRelaySelect
+              options={pool.filter(
+                (option) =>
+                  option.relayId === mate.relayIndex ||
+                  (option.relayId !== step.actuator.relayIndex &&
+                    !mates.some((other, otherIndex) => otherIndex !== index && other.relayIndex === option.relayId))
+              )}
+              actuator={mate}
+              onChangeActuator={(actuator) => setMate(index, actuator)}
+              hideLabel
+            />
+          </div>
+          <button
+            type="button"
+            onClick={() => onChange({ ...step, mates: mates.filter((_, mateIndex) => mateIndex !== index) })}
+            className={mateSquareClass}
+            aria-label={removeLabel}
+            title={removeLabel}
+          >
+            −
+          </button>
+        </div>
+        <RelayPhasePair
+          actuator={mate}
+          whileLabel={whileLabel}
+          arriveLabel={arriveLabel}
+          onChange={(actuator) => {
+            const next = mates.slice();
+            next[index] = actuator;
+            onChange({ ...step, mates: next });
+          }}
+        />
+        </div>
+      ))}
+      {mates.length > 0 ? <p className="text-[11px] text-dark-textSecondary leading-snug">{hint}</p> : null}
+    </div>
+  );
+}
 
 interface ProcedureStepEditorProps {
   step: ProcedureStep;
@@ -97,7 +272,28 @@ export function ProcedureStepEditor({
 
   const setActuator = (actuator: ActuatorRef) => {
     if (step.type === 'sensor_valve') {
-      onChange({ ...step, actuator });
+      const seen = new Set<number>([actuator.relayIndex]);
+      const mates = (step.mates ?? []).flatMap((mate) => {
+        if (seen.size > SENSOR_VALVE_MATE_MAX) return [];
+        if (!Number.isInteger(mate.relayIndex) || mate.relayIndex < 0 || mate.relayIndex > 7) return [];
+        if (seen.has(mate.relayIndex)) return [];
+        seen.add(mate.relayIndex);
+        return [
+          {
+            target: actuator.target,
+            relayIndex: mate.relayIndex,
+            slaveMac: actuator.slaveMac,
+            label: mate.label,
+            whileOn: mate.whileOn,
+            arriveOn: mate.arriveOn,
+          },
+        ];
+      });
+      onChange({
+        ...step,
+        actuator: { ...actuator, whileOn: step.actuator.whileOn, arriveOn: step.actuator.arriveOn },
+        mates,
+      });
       return;
     }
     if (step.type !== 'set_relay') return;
@@ -202,38 +398,24 @@ export function ProcedureStepEditor({
               </select>
             </label>
           )}
-          {actuatorPicker}
+          {useHydraulicRoles ? (
+            actuatorPicker
+          ) : (
+            <SensorValveMates
+              step={step}
+              options={actuatorOptions}
+              addLabel={p.addStepRelay}
+              removeLabel={p.removeStepRelay}
+              hint={p.sameStepRelayHint}
+              whileLabel={p.relayWhile}
+              arriveLabel={p.relayArrive}
+              onChange={onChange}
+              primary={actuatorPicker}
+            />
+          )}
           <p className="text-[11px] text-dark-textSecondary leading-snug">
             {p.sensorValveActuationHint}
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <label className="block text-xs min-w-0">
-              <span className="text-dark-textSecondary">{p.valveDuring}</span>
-              <select
-                value={step.valveStart}
-                onChange={(e) =>
-                  update({ valveStart: e.target.value as 'open' | 'closed' })
-                }
-                className="mt-1 w-full p-2 bg-dark-surface border border-dark-border rounded-lg text-sm"
-              >
-                <option value="open">{p.valveOpen}</option>
-                <option value="closed">{p.valveClosed}</option>
-              </select>
-            </label>
-            <label className="block text-xs min-w-0">
-              <span className="text-dark-textSecondary">{p.valveOnReach}</span>
-              <select
-                value={step.valveFinish}
-                onChange={(e) =>
-                  update({ valveFinish: e.target.value as 'open' | 'closed' })
-                }
-                className="mt-1 w-full p-2 bg-dark-surface border border-dark-border rounded-lg text-sm"
-              >
-                <option value="closed">{p.valveClosed}</option>
-                <option value="open">{p.valveOpen}</option>
-              </select>
-            </label>
-          </div>
           <ConditionFields
             label={p.waterCondition}
             condition={{

@@ -19,6 +19,8 @@ export const EC_WRITABLE_KEYS = [
   'dilution_fill_relay',
   'dilution_drain_slave_mac',
   'dilution_fill_slave_mac',
+  'dilution_drain_mates',
+  'dilution_fill_mates',
   'dilution_max_volume_l',
   'flowmeter_pulses_per_liter',
   'dilution_fill_flow_lps',
@@ -178,6 +180,17 @@ export function sanitizeEcNumericFields(
   }
   if (out.dilution_fill_relay !== undefined && typeof out.dilution_fill_relay === 'number') {
     out.dilution_fill_relay = Math.floor(out.dilution_fill_relay);
+  }
+  for (const key of ['dilution_drain_mates', 'dilution_fill_mates'] as const) {
+    if (!Array.isArray(out[key])) continue;
+    const mates: number[] = [];
+    for (const item of out[key] as unknown[]) {
+      const n = Math.floor(Number(item));
+      if (!Number.isFinite(n) || n < 0 || n > 7 || mates.includes(n)) continue;
+      mates.push(n);
+      if (mates.length >= 3) break;
+    }
+    out[key] = mates;
   }
 
   for (const key of ['dilution_drain_slave_mac', 'dilution_fill_slave_mac'] as const) {

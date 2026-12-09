@@ -157,11 +157,7 @@ export default function CalibragemPage() {
           )
         ) : activeTab === 'quantidade' ? (
           selectedDeviceId ? (
-            <PumpQuantitySection
-              key={selectedDeviceId}
-              deviceId={selectedDeviceId}
-              relayOptions={relayOptions}
-            />
+            <PumpQuantitySection key={selectedDeviceId} deviceId={selectedDeviceId} />
           ) : (
             <p className="text-dark-textSecondary text-sm">{t.calibragem.selectDevice}</p>
           )

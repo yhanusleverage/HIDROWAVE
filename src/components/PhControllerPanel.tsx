@@ -172,8 +172,9 @@ export default function PhControllerPanel({
 
   const [phSetpoint, setPhSetpoint] = useState(6.0);
   const [phTolerance, setPhTolerance] = useState(0.2);
-  const [flowRatePhUp, setFlowRatePhUp] = useState(1.0);
-  const [flowRatePhDown, setFlowRatePhDown] = useState(1.0);
+  // 0 = bomba sem vazão calibrada (Auto pH não dosa; igual ao Auto EC)
+  const [flowRatePhUp, setFlowRatePhUp] = useState(0);
+  const [flowRatePhDown, setFlowRatePhDown] = useState(0);
   const [volume, setVolume] = useState(100);
   const [mlPerPhUnitAcid, setMlPerPhUnitAcid] = useState(2.0);
   const [mlPerPhUnitBase, setMlPerPhUnitBase] = useState(2.0);
@@ -329,8 +330,8 @@ export default function PhControllerPanel({
       setSavedVolume(syncedVolume);
       setPhSetpoint(Number(data.ph_setpoint) || 6.0);
       setPhTolerance(Number(data.ph_tolerance) || 0.2);
-      setFlowRatePhUp(Number(data.flow_rate_ph_up) || 1.0);
-      setFlowRatePhDown(Number(data.flow_rate_ph_down) || 1.0);
+      setFlowRatePhUp(Number(data.flow_rate_ph_up) || 0);
+      setFlowRatePhDown(Number(data.flow_rate_ph_down) || 0);
       setMlPerPhUnitAcid(
         data.ml_per_ph_unit_acid != null
           ? Number(data.ml_per_ph_unit_acid)
@@ -371,8 +372,8 @@ export default function PhControllerPanel({
         ph_tolerance: Number(data.ph_tolerance) || 0.2,
         relay_ph_up: optionalDoserRelay(data.relay_ph_up),
         relay_ph_down: optionalDoserRelay(data.relay_ph_down),
-        flow_rate_ph_up: Number(data.flow_rate_ph_up) || 1.0,
-        flow_rate_ph_down: Number(data.flow_rate_ph_down) || 1.0,
+        flow_rate_ph_up: Number(data.flow_rate_ph_up) || 0,
+        flow_rate_ph_down: Number(data.flow_rate_ph_down) || 0,
         k_acid: data.k_acid != null && Number(data.k_acid) > 0 ? Number(data.k_acid) : undefined,
         k_base: data.k_base != null && Number(data.k_base) > 0 ? Number(data.k_base) : undefined,
       };
@@ -683,6 +684,14 @@ export default function PhControllerPanel({
     const previous = autoEnabled;
     const newValue = !autoEnabled;
 
+    if (newValue && flowMissing) {
+      hwToast.error(
+        ph.flowMissingToast.replace('{pumps}', missingFlowPumps.join(', ')),
+        'AUTO PH'
+      );
+      return;
+    }
+
     setAutoEnabled(newValue);
     setAutoTogglePending(true);
     justToggledRef.current = true;
@@ -807,6 +816,14 @@ export default function PhControllerPanel({
     !phOp.isDosando &&
     !phOp.isAguardandoRecirculacao &&
     phOp.nextCheckInSec > 0;
+
+  const missingFlowPumps = useMemo(() => {
+    const out: string[] = [];
+    if (relayPhUp >= 0 && !(flowRatePhUp > 0.01)) out.push('pH+');
+    if (relayPhDown >= 0 && !(flowRatePhDown > 0.01)) out.push('pH−');
+    return out;
+  }, [relayPhUp, relayPhDown, flowRatePhUp, flowRatePhDown]);
+  const flowMissing = missingFlowPumps.length > 0;
 
   const activeFlowRate = useMemo(() => {
     if (correctionDirection === 'base') return flowRatePhUp;
@@ -1151,6 +1168,23 @@ export default function PhControllerPanel({
             {ph.calibIntroAfter}
           </p>
 
+          {flowMissing && (
+            <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+              <div>
+                <p className="text-sm font-medium text-amber-300">{ph.flowMissingTitle}</p>
+                <p className="text-xs text-dark-textSecondary mt-1">
+                  {ph.flowMissingBody.replace('{pumps}', missingFlowPumps.join(', '))}
+                </p>
+              </div>
+              <NavLink
+                href="/calibragem"
+                className="inline-flex items-center justify-center px-4 py-2 text-sm font-medium rounded-lg border border-amber-500/50 text-amber-300 hover:bg-amber-500/10 transition-colors whitespace-nowrap"
+              >
+                {ph.flowMissingButton}
+              </NavLink>
+            </div>
+          )}
+
           {pvDebugNote != null && (
             <p className="text-xs text-dark-textSecondary mb-4 rounded-md border border-dark-border bg-dark-surface/50 px-3 py-2 font-mono tabular-nums">
               {ph.pvDebug} {pvDebugNote}
@@ -1489,7 +1523,12 @@ export default function PhControllerPanel({
               {ph.saveParams}
             </button>
             <button
-              disabled={disabled || autoTogglePending}
+              disabled={disabled || autoTogglePending || (!autoEnabled && flowMissing)}
+              title={
+                !autoEnabled && flowMissing
+                  ? ph.flowMissingToast.replace('{pumps}', missingFlowPumps.join(', '))
+                  : undefined
+              }
               onClick={() => void toggleAutoPh()}
               className={`px-4 py-2 rounded-lg text-white transition-all shadow-lg disabled:opacity-50 disabled:cursor-not-allowed ${
                 autoEnabled

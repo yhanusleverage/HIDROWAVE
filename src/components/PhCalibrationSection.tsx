@@ -85,7 +85,7 @@ function PumpCalibrationCard({
       toast.error(g.toastNeedDelta);
       return;
     }
-    await onSave(chemical.mlPerPhUnit, flowRate > 0 ? flowRate : 1);
+    await onSave(chemical.mlPerPhUnit, flowRate > 0 ? flowRate : 0);
   };
 
   const runMlTest = async () => {
@@ -261,8 +261,8 @@ export function PhCalibrationSection({
   const [savedVolumeLiters, setSavedVolumeLiters] = useState(100);
   const [relayPhUp, setRelayPhUp] = useState(1);
   const [relayPhDown, setRelayPhDown] = useState(0);
-  const [flowRatePhUp, setFlowRatePhUp] = useState(1.0);
-  const [flowRatePhDown, setFlowRatePhDown] = useState(1.0);
+  const [flowRatePhUp, setFlowRatePhUp] = useState(0);
+  const [flowRatePhDown, setFlowRatePhDown] = useState(0);
   const [mlPerPhUnitBase, setMlPerPhUnitBase] = useState<number | null>(2.0);
   const [mlPerPhUnitAcid, setMlPerPhUnitAcid] = useState<number | null>(2.0);
   const [kBase, setKBase] = useState<number | null>(null);
@@ -353,8 +353,8 @@ export function PhCalibrationSection({
         setSavedVolumeLiters(loadedVol);
         setRelayPhUp(optionalDoserRelay(ph.relay_ph_up) ?? -1);
         setRelayPhDown(optionalDoserRelay(ph.relay_ph_down) ?? -1);
-        setFlowRatePhUp(Number(ph.flow_rate_ph_up) || 1);
-        setFlowRatePhDown(Number(ph.flow_rate_ph_down) || 1);
+        setFlowRatePhUp(Number(ph.flow_rate_ph_up) || 0);
+        setFlowRatePhDown(Number(ph.flow_rate_ph_down) || 0);
         setMlPerPhUnitBase(
           ph.ml_per_ph_unit_base != null ? Number(ph.ml_per_ph_unit_base) : Number(ph.ml_per_ph_unit) || 2
         );

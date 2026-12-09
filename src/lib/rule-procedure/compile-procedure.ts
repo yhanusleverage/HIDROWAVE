@@ -48,6 +48,10 @@ export interface ProcedureCompilePayload {
       drain?: {
         relay: number;
         relay_number: number;
+        while_on?: boolean;
+        arrive_on?: boolean;
+        /** Relés extra del mismo paso. Mismo slave_mac que relay. */
+        mates?: Array<{ relay: number; while_on: boolean; arrive_on: boolean }>;
         until: string;
         timeout_s: number;
         slave_mac?: string;
@@ -56,6 +60,9 @@ export interface ProcedureCompilePayload {
       fill?: {
         relay: number;
         relay_number: number;
+        while_on?: boolean;
+        arrive_on?: boolean;
+        mates?: Array<{ relay: number; while_on: boolean; arrive_on: boolean }>;
         until: string;
         timeout_s: number;
         slave_mac?: string;
@@ -137,18 +144,53 @@ function isFillUntil(value: string): boolean {
   return v === 'alto' || v === 'cheio' || v === 'mojado' || v === 'high' || v === 'full';
 }
 
+export const SENSOR_VALVE_MATE_MAX = 3;
+
+export function sameActuatorDevice(a: ActuatorRef, b: ActuatorRef): boolean {
+  if (a.target !== b.target) return false;
+  if (a.target !== 'slave') return true;
+  return (a.slaveMac ?? '').trim().toUpperCase() === (b.slaveMac ?? '').trim().toUpperCase();
+}
+
+/** Relé principal y hasta 3 del mismo destino. El core enciende y apaga todos juntos. */
+export function sensorValveActuators(
+  step: Extract<ProcedureStep, { type: 'sensor_valve' }>
+): ActuatorRef[] {
+  const out: ActuatorRef[] = [];
+  const push = (act: ActuatorRef | undefined) => {
+    if (!act || out.length >= 1 + SENSOR_VALVE_MATE_MAX) return;
+    if (!Number.isInteger(act.relayIndex) || act.relayIndex < 0 || act.relayIndex > 7) return;
+    if (out.length > 0 && !sameActuatorDevice(out[0], act)) return;
+    if (out.some((kept) => kept.relayIndex === act.relayIndex)) return;
+    out.push(act);
+  };
+  push(step.actuator);
+  for (const mate of step.mates ?? []) push(mate);
+  return out;
+}
+
 function fsmActuatorFromSensorValve(step: Extract<ProcedureStep, { type: 'sensor_valve' }>) {
   const until = String(step.sensor.value ?? '').toLowerCase();
   const timeout_s = Math.max(1, Math.ceil((step.maxDurationMs > 0 ? step.maxDurationMs : 30 * 60 * 1000) / 1000));
+  const relays = sensorValveActuators(step);
+  const primary = relays[0] ?? step.actuator;
   const act: NonNullable<ProcedureCompilePayload['rule_json']['fsm']>['drain'] = {
-    relay: step.actuator.relayIndex,
-    relay_number: step.actuator.relayIndex,
+    relay: primary.relayIndex,
+    relay_number: primary.relayIndex,
+    while_on: primary.whileOn !== false,
+    arrive_on: primary.arriveOn === true,
     until,
     timeout_s,
-    target: step.actuator.target,
+    target: primary.target,
   };
-  if (step.actuator.target === 'slave' && step.actuator.slaveMac) {
-    act.slave_mac = step.actuator.slaveMac;
+  const mates = relays.slice(1).map((item) => ({
+    relay: item.relayIndex,
+    while_on: item.whileOn !== false,
+    arrive_on: item.arriveOn === true,
+  }));
+  if (mates.length > 0) act.mates = mates;
+  if (primary.target === 'slave' && primary.slaveMac) {
+    act.slave_mac = primary.slaveMac;
   }
   return act;
 }
@@ -221,21 +263,22 @@ function relayInstruction(
 function compileStep(step: ProcedureStep): CompiledScriptInstruction[] {
   switch (step.type) {
     case 'sensor_valve': {
-      const openState = step.valveStart === 'open' ? 'on' : 'off';
-      const closeState = step.valveFinish === 'open' ? 'on' : 'off';
       const durationMs = step.maxDurationMs > 0 ? step.maxDurationMs : 30 * 60 * 1000;
       const maxSec = Math.max(1, Math.ceil(durationMs / 1000));
+      const relays = sensorValveActuators(step);
+      const whileAction = (actuator: ActuatorRef) => (actuator.whileOn === false ? 'off' : 'on');
+      const arriveAction = (actuator: ActuatorRef) => (actuator.arriveOn === true ? 'on' : 'off');
       return [
         {
           type: 'while',
           condition: whileConditionForSensorValve(step.sensor),
           max_iterations: maxSec,
           body: [
-            relayInstruction(step.actuator, openState),
+            ...relays.map((actuator) => relayInstruction(actuator, whileAction(actuator))),
             { type: 'delay', delay_ms: 2000, duration_ms: 2000 },
           ],
         },
-        relayInstruction(step.actuator, closeState),
+        ...relays.map((actuator) => relayInstruction(actuator, arriveAction(actuator))),
       ];
     }
     case 'set_relay': {

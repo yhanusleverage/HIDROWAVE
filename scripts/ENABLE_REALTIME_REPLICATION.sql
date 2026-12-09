@@ -19,6 +19,7 @@ DECLARE
     'ec_controller_metrics',
     'ph_controller_metrics',
     'pump_quantity',
+    'pump_bottle_costs',
     'ec_config_view',
     'ph_config_view',
     -- Automação / procedimentos (historial + auto-disable UI)

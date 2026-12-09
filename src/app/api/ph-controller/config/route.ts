@@ -15,8 +15,9 @@ import { notifyDeviceControllerConfig } from '@/lib/mqtt-config-publish';
 const DEFAULT_PH_CONFIG = {
   ph_setpoint: 6.0,
   ph_tolerance: 0.2,
-  flow_rate_ph_up: 1.0,
-  flow_rate_ph_down: 1.0,
+  // 0 = bomba sem vazão calibrada (Auto pH não dosa até calibrar em /calibragem)
+  flow_rate_ph_up: 0,
+  flow_rate_ph_down: 0,
   volume: 100,
   ml_per_ph_unit: 2.0,
   ml_per_ph_unit_acid: 2.0,

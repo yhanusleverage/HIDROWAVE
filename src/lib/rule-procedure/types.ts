@@ -13,6 +13,10 @@ export interface ActuatorRef {
   relayIndex: number;
   slaveMac?: string;
   label?: string;
+  /** Mientras el nivel no llega. Ausente = ON. */
+  whileOn?: boolean;
+  /** Cuando el nivel llega. Ausente = OFF. */
+  arriveOn?: boolean;
 }
 
 export interface SensorCondition {
@@ -34,6 +38,11 @@ export type ProcedureStep =
       label?: string;
       roleId?: HydraulicRoleId;
       actuator: ActuatorRef;
+      /**
+       * Relés extra del mismo paso: mismo destino que actuator, mismo nivel y mismo cierre.
+       * Máximo 3. El primero sigue en actuator.
+       */
+      mates?: ActuatorRef[];
       sensor: SensorCondition;
       /**
        * Condición = while del loop (v2).

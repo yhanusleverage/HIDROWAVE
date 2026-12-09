@@ -98,8 +98,25 @@ export function EcDilutionSection({
     const list: SlaveRelayRef[] = [];
     if (drainRef) list.push(drainRef);
     if (fillRef) list.push(fillRef);
+    for (const relay of config.dilution_drain_mates) {
+      if (config.dilution_drain_slave_mac) {
+        list.push({ slaveMac: config.dilution_drain_slave_mac, relayId: relay });
+      }
+    }
+    for (const relay of config.dilution_fill_mates) {
+      if (config.dilution_fill_slave_mac) {
+        list.push({ slaveMac: config.dilution_fill_slave_mac, relayId: relay });
+      }
+    }
     return list;
-  }, [drainRef, fillRef]);
+  }, [
+    drainRef,
+    fillRef,
+    config.dilution_drain_mates,
+    config.dilution_fill_mates,
+    config.dilution_drain_slave_mac,
+    config.dilution_fill_slave_mac,
+  ]);
 
   const onlineSlaves = espnowSlaves.filter((s) => s.status === 'online').length;
 
@@ -122,6 +139,8 @@ export function EcDilutionSection({
         dilution_drain_relay: config.dilution_drain_relay,
         dilution_fill_slave_mac: config.dilution_fill_slave_mac,
         dilution_fill_relay: config.dilution_fill_relay,
+        dilution_drain_mates: config.dilution_drain_mates,
+        dilution_fill_mates: config.dilution_fill_mates,
       },
       espnowSlaves
     );
@@ -135,6 +154,8 @@ export function EcDilutionSection({
       dilution_fill_relay: config.dilution_fill_relay,
       dilution_drain_slave_mac: config.dilution_drain_slave_mac,
       dilution_fill_slave_mac: config.dilution_fill_slave_mac,
+      dilution_drain_mates: config.dilution_drain_mates,
+      dilution_fill_mates: config.dilution_fill_mates,
       dilution_auto_enabled: config.dilution_auto_enabled,
     });
 
@@ -197,17 +218,37 @@ export function EcDilutionSection({
   const controlsDisabled = locked || config.isSaving;
 
   const setDrainRef = (ref: SlaveRelayRef | null) => {
+    const sameMac = ref?.slaveMac === config.dilution_drain_slave_mac;
     config.updateLocal({
       dilution_drain_slave_mac: ref?.slaveMac ?? '',
       dilution_drain_relay: ref?.relayId ?? -1,
+      dilution_drain_mates: !ref
+        ? []
+        : sameMac
+          ? config.dilution_drain_mates.filter((relay) => relay !== ref.relayId)
+          : [],
     });
   };
 
   const setFillRef = (ref: SlaveRelayRef | null) => {
+    const sameMac = ref?.slaveMac === config.dilution_fill_slave_mac;
     config.updateLocal({
       dilution_fill_slave_mac: ref?.slaveMac ?? '',
       dilution_fill_relay: ref?.relayId ?? -1,
+      dilution_fill_mates: !ref
+        ? []
+        : sameMac
+          ? config.dilution_fill_mates.filter((relay) => relay !== ref.relayId)
+          : [],
     });
+  };
+
+  const firstFreeRelay = (mac: string, used: number[]): number | null => {
+    const slave = espnowSlaves.find(
+      (item) => item.macAddress.toUpperCase() === mac.toUpperCase()
+    );
+    const ids = slave?.relays?.map((relay) => relay.id) ?? [0, 1, 2, 3, 4, 5, 6, 7];
+    return ids.find((id) => id >= 0 && id <= 7 && !used.includes(id)) ?? null;
   };
 
   return (
@@ -352,29 +393,183 @@ export function EcDilutionSection({
               {dil.relaysTitle}
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <SlaveRelaySelect
-                slaves={espnowSlaves}
-                label={dil.drainRelay}
-                value={drainRef}
-                reserved={reservedRelays.filter(
-                  (r) => !(fillRef && r.slaveMac === fillRef.slaveMac && r.relayId === fillRef.relayId)
+              <div className="space-y-2">
+                <SlaveRelaySelect
+                  slaves={espnowSlaves}
+                  label={dil.drainRelay}
+                  value={drainRef}
+                  reserved={reservedRelays.filter(
+                    (r) => !(drainRef && r.slaveMac === drainRef.slaveMac && r.relayId === drainRef.relayId)
+                  )}
+                  onChange={setDrainRef}
+                  disabled={controlsDisabled}
+                  emptyMessage={dil.emptyRelays}
+                />
+                {config.dilution_drain_slave_mac &&
+                  config.dilution_drain_mates.map((relay, index) => (
+                    <div key={`drain-${index}`} className="flex items-end gap-2">
+                      <div className="min-w-0 flex-1">
+                        <SlaveRelaySelect
+                          slaves={espnowSlaves.filter(
+                            (slave) =>
+                              slave.macAddress.toUpperCase() ===
+                              config.dilution_drain_slave_mac.toUpperCase()
+                          )}
+                          label={`+ ${index + 1}`}
+                          value={{
+                            slaveMac: config.dilution_drain_slave_mac,
+                            relayId: relay,
+                          }}
+                          reserved={reservedRelays.filter(
+                            (r) =>
+                              !(
+                                r.slaveMac.toUpperCase() ===
+                                  config.dilution_drain_slave_mac.toUpperCase() &&
+                                r.relayId === relay
+                              )
+                          )}
+                          onChange={(ref) => {
+                            if (!ref) return;
+                            const next = config.dilution_drain_mates.slice();
+                            next[index] = ref.relayId;
+                            config.updateLocal({ dilution_drain_mates: next });
+                          }}
+                          disabled={controlsDisabled}
+                          emptyMessage={dil.emptyRelays}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          config.updateLocal({
+                            dilution_drain_mates: config.dilution_drain_mates.filter(
+                              (_, i) => i !== index
+                            ),
+                          })
+                        }
+                        disabled={controlsDisabled}
+                        className="mb-0.5 h-10 w-10 shrink-0 rounded-lg border border-dark-border text-lg text-dark-text disabled:opacity-50"
+                        aria-label="-"
+                      >
+                        −
+                      </button>
+                    </div>
+                  ))}
+                {drainRef && config.dilution_drain_mates.length < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const used = [
+                        config.dilution_drain_relay,
+                        ...config.dilution_drain_mates,
+                        ...(config.dilution_drain_slave_mac.toUpperCase() ===
+                        config.dilution_fill_slave_mac.toUpperCase()
+                          ? [config.dilution_fill_relay, ...config.dilution_fill_mates]
+                          : []),
+                      ];
+                      const free = firstFreeRelay(config.dilution_drain_slave_mac, used);
+                      if (free == null) return;
+                      config.updateLocal({
+                        dilution_drain_mates: [...config.dilution_drain_mates, free],
+                      });
+                    }}
+                    disabled={controlsDisabled}
+                    className="h-10 w-10 rounded-lg border border-violet-500/40 text-lg text-violet-200 disabled:opacity-50"
+                    aria-label={dil.addRelay}
+                  >
+                    +
+                  </button>
                 )}
-                onChange={setDrainRef}
-                disabled={controlsDisabled}
-                emptyMessage={dil.emptyRelays}
-              />
-              <SlaveRelaySelect
-                slaves={espnowSlaves}
-                label={dil.fillRelay}
-                value={fillRef}
-                reserved={reservedRelays.filter(
-                  (r) =>
-                    !(drainRef && r.slaveMac === drainRef.slaveMac && r.relayId === drainRef.relayId)
+              </div>
+              <div className="space-y-2">
+                <SlaveRelaySelect
+                  slaves={espnowSlaves}
+                  label={dil.fillRelay}
+                  value={fillRef}
+                  reserved={reservedRelays.filter(
+                    (r) =>
+                      !(fillRef && r.slaveMac === fillRef.slaveMac && r.relayId === fillRef.relayId)
+                  )}
+                  onChange={setFillRef}
+                  disabled={controlsDisabled}
+                  emptyMessage={dil.emptyRelays}
+                />
+                {config.dilution_fill_slave_mac &&
+                  config.dilution_fill_mates.map((relay, index) => (
+                    <div key={`fill-${index}`} className="flex items-end gap-2">
+                      <div className="min-w-0 flex-1">
+                        <SlaveRelaySelect
+                          slaves={espnowSlaves.filter(
+                            (slave) =>
+                              slave.macAddress.toUpperCase() ===
+                              config.dilution_fill_slave_mac.toUpperCase()
+                          )}
+                          label={`+ ${index + 1}`}
+                          value={{
+                            slaveMac: config.dilution_fill_slave_mac,
+                            relayId: relay,
+                          }}
+                          reserved={reservedRelays.filter(
+                            (r) =>
+                              !(
+                                r.slaveMac.toUpperCase() ===
+                                  config.dilution_fill_slave_mac.toUpperCase() &&
+                                r.relayId === relay
+                              )
+                          )}
+                          onChange={(ref) => {
+                            if (!ref) return;
+                            const next = config.dilution_fill_mates.slice();
+                            next[index] = ref.relayId;
+                            config.updateLocal({ dilution_fill_mates: next });
+                          }}
+                          disabled={controlsDisabled}
+                          emptyMessage={dil.emptyRelays}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          config.updateLocal({
+                            dilution_fill_mates: config.dilution_fill_mates.filter(
+                              (_, i) => i !== index
+                            ),
+                          })
+                        }
+                        disabled={controlsDisabled}
+                        className="mb-0.5 h-10 w-10 shrink-0 rounded-lg border border-dark-border text-lg text-dark-text disabled:opacity-50"
+                        aria-label="-"
+                      >
+                        −
+                      </button>
+                    </div>
+                  ))}
+                {fillRef && config.dilution_fill_mates.length < 3 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const used = [
+                        config.dilution_fill_relay,
+                        ...config.dilution_fill_mates,
+                        ...(config.dilution_fill_slave_mac.toUpperCase() ===
+                        config.dilution_drain_slave_mac.toUpperCase()
+                          ? [config.dilution_drain_relay, ...config.dilution_drain_mates]
+                          : []),
+                      ];
+                      const free = firstFreeRelay(config.dilution_fill_slave_mac, used);
+                      if (free == null) return;
+                      config.updateLocal({
+                        dilution_fill_mates: [...config.dilution_fill_mates, free],
+                      });
+                    }}
+                    disabled={controlsDisabled}
+                    className="h-10 w-10 rounded-lg border border-violet-500/40 text-lg text-violet-200 disabled:opacity-50"
+                    aria-label={dil.addRelay}
+                  >
+                    +
+                  </button>
                 )}
-                onChange={setFillRef}
-                disabled={controlsDisabled}
-                emptyMessage={dil.emptyRelays}
-              />
+              </div>
             </div>
           </div>
 

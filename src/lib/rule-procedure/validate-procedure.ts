@@ -1,4 +1,8 @@
 import {
+  sameActuatorDevice,
+  SENSOR_VALVE_MATE_MAX,
+} from './compile-procedure';
+import {
   LAYER_PRIORITY_HINT,
   type ActuatorRef,
   type ProcedureStep,
@@ -69,6 +73,21 @@ function validateStep(
     case 'sensor_valve': {
       // Tipagem avançada removida — só valida forma do actuador (MAC pode herdar da circulação no sync)
       validateActuator(step.actuator, p, errors);
+      const mates = step.mates ?? [];
+      if (mates.length > SENSOR_VALVE_MATE_MAX) {
+        errors.push(`${p}.mates maximo ${SENSOR_VALVE_MATE_MAX}`);
+      }
+      const seen = new Set<number>([step.actuator.relayIndex]);
+      mates.forEach((mate, mateIndex) => {
+        validateActuator(mate, `${p}.mates[${mateIndex}]`, errors);
+        if (!sameActuatorDevice(step.actuator, mate)) {
+          errors.push(`${p}.mates[${mateIndex}] deve ser o mesmo Atlas do rele principal`);
+        }
+        if (seen.has(mate.relayIndex)) {
+          errors.push(`${p}.mates[${mateIndex}] repetido`);
+        }
+        seen.add(mate.relayIndex);
+      });
       if (!step.sensor.sensor?.trim()) errors.push(`${p}.sensor.sensor e obrigatorio`);
       if (
         step.sensor.sensor === 'water_level' &&

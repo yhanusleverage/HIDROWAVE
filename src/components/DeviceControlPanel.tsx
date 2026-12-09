@@ -12,6 +12,7 @@ import { getDeviceAnalytics, DosageMetrics } from '@/lib/analytics';
 import BrandLoading from '@/components/BrandLoading';
 import toast from 'react-hot-toast';
 import { HwModal } from '@/components/ui/HwModal';
+import DeviceTransferModal from '@/components/DeviceTransferModal';
 
 interface DeviceControlPanelProps {
   device: DeviceStatus;
@@ -28,6 +29,7 @@ export default function DeviceControlPanel({ device, isOpen, onClose }: DeviceCo
   const [analytics, setAnalytics] = useState<DosageMetrics[]>([]);
   const [loadingAnalytics, setLoadingAnalytics] = useState(false);
   const [analyticsDays, setAnalyticsDays] = useState(7);
+  const [transferOpen, setTransferOpen] = useState(false);
   const [rebooting, setRebooting] = useState(false);
 
   const loadAnalytics = useCallback(async () => {
@@ -105,6 +107,7 @@ export default function DeviceControlPanel({ device, isOpen, onClose }: DeviceCo
   };
 
   return (
+    <>
     <HwModal
       open={isOpen}
       onClose={onClose}
@@ -143,6 +146,34 @@ export default function DeviceControlPanel({ device, isOpen, onClose }: DeviceCo
               {device.firmware_version || p.na}
             </p>
           </div>
+        </div>
+
+        {/* Datos técnicos: fuera del cartão, solo al abrir el detalle */}
+        <div className="bg-dark-card border border-dark-border rounded-lg p-6">
+          <h3 className="text-lg font-semibold text-dark-text mb-4">{p.technicalTitle}</h3>
+          <div className="space-y-2 text-sm">
+            <div className="flex justify-between gap-4">
+              <span className="text-dark-textSecondary">{t.dispositivos.deviceId}</span>
+              <span className="text-dark-text font-mono break-all text-right">
+                {device.device_id || p.na}
+              </span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-dark-textSecondary">{t.dispositivos.mac}</span>
+              <span className="text-dark-text font-mono">{device.mac_address || p.na}</span>
+            </div>
+            <div className="flex justify-between gap-4">
+              <span className="text-dark-textSecondary">{t.dispositivos.type}</span>
+              <span className="text-dark-text">{device.device_type || p.na}</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setTransferOpen(true)}
+            className="mt-4 w-full rounded-lg border border-aqua-400/40 px-4 py-2 text-sm font-medium text-aqua-200 hover:bg-aqua-500/10"
+          >
+            {t.dispositivos.transferButton}
+          </button>
         </div>
 
         {device.free_heap !== undefined && device.free_heap !== null && (
@@ -425,5 +456,12 @@ export default function DeviceControlPanel({ device, isOpen, onClose }: DeviceCo
         </div>
       </div>
     </HwModal>
+    <DeviceTransferModal
+      device={device}
+      userEmail={userProfile?.email || ''}
+      open={transferOpen}
+      onClose={() => setTransferOpen(false)}
+    />
+    </>
   );
 }

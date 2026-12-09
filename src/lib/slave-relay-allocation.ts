@@ -80,6 +80,8 @@ export type DilutionSlaveConfig = {
   dilution_drain_relay?: number | null;
   dilution_fill_slave_mac?: string | null;
   dilution_fill_relay?: number | null;
+  dilution_drain_mates?: number[] | null;
+  dilution_fill_mates?: number[] | null;
 };
 
 export function dilutionDrainRef(config: DilutionSlaveConfig): SlaveRelayRef | null {
@@ -131,6 +133,54 @@ export function validateEcDilutionSlaveAssignment(
   }
   if (!findRelay(fill)) {
     return { ok: false, error: 'Relé de reposição não encontrado no Atlas selecionado.' };
+  }
+
+  const checkMates = (
+    mac: string,
+    primary: number,
+    mates: number[] | null | undefined,
+    label: string
+  ): ValidationResult | null => {
+    const list = Array.isArray(mates) ? mates : [];
+    if (list.length > 3) {
+      return { ok: false, error: `${label}: no máximo 3 relés extra.` };
+    }
+    const seen = new Set<number>([primary]);
+    for (const relay of list) {
+      if (!Number.isFinite(relay) || relay < 0 || relay > 7 || seen.has(relay)) {
+        return { ok: false, error: `${label}: relé extra inválido ou repetido.` };
+      }
+      seen.add(relay);
+      if (!findRelay({ slaveMac: mac, relayId: relay })) {
+        return { ok: false, error: `${label}: relé extra não encontrado no Atlas.` };
+      }
+    }
+    return null;
+  };
+
+  const drainMates = checkMates(
+    drain.slaveMac,
+    drain.relayId,
+    config.dilution_drain_mates,
+    'Dreno'
+  );
+  if (drainMates) return drainMates;
+  const fillMates = checkMates(
+    fill.slaveMac,
+    fill.relayId,
+    config.dilution_fill_mates,
+    'Reposição'
+  );
+  if (fillMates) return fillMates;
+  if (normalizeSlaveMac(drain.slaveMac) === normalizeSlaveMac(fill.slaveMac)) {
+    const drainUsed = new Set<number>([
+      drain.relayId,
+      ...(config.dilution_drain_mates ?? []),
+    ]);
+    const fillUsed = [fill.relayId, ...(config.dilution_fill_mates ?? [])];
+    if (fillUsed.some((relay) => drainUsed.has(relay))) {
+      return { ok: false, error: 'Dreno e reposição não podem repetir o mesmo relé Atlas.' };
+    }
   }
 
   return { ok: true };

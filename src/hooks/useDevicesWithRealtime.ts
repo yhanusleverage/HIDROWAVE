@@ -34,6 +34,13 @@ function patchFromRow(row: DeviceStatusRow): Partial<DeviceStatus> {
     device_type: row.device_type ?? undefined,
     mac_address: row.mac_address ?? undefined,
     ip_address: row.ip_address ?? undefined,
+    level_1: row.level_1 ?? undefined,
+    level_2: row.level_2 ?? undefined,
+    level_3: row.level_3 ?? undefined,
+    level_4: row.level_4 ?? undefined,
+    water_level: row.water_level ?? undefined,
+    water_level_ok: row.water_level_ok ?? undefined,
+    levels_simulated: row.levels_simulated ?? undefined,
   };
 }
 

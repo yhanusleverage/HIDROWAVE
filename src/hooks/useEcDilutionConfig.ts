@@ -11,6 +11,8 @@ export interface EcDilutionConfigSnapshot {
   dilution_fill_relay: number;
   dilution_drain_slave_mac: string;
   dilution_fill_slave_mac: string;
+  dilution_drain_mates: number[];
+  dilution_fill_mates: number[];
   dilution_max_volume_l: number;
   flowmeter_pulses_per_liter: number;
   dilution_fill_flow_lps: number;
@@ -27,6 +29,8 @@ const DEFAULT: EcDilutionConfigSnapshot = {
   dilution_fill_relay: -1,
   dilution_drain_slave_mac: '',
   dilution_fill_slave_mac: '',
+  dilution_drain_mates: [],
+  dilution_fill_mates: [],
   dilution_max_volume_l: 50,
   flowmeter_pulses_per_liter: 450,
   dilution_fill_flow_lps: 0.5,
@@ -44,7 +48,25 @@ type ServerDilution = Pick<
   | 'dilution_fill_relay'
   | 'dilution_drain_slave_mac'
   | 'dilution_fill_slave_mac'
+  | 'dilution_drain_mates'
+  | 'dilution_fill_mates'
 >;
+
+function parseMates(value: unknown): number[] {
+  if (!Array.isArray(value)) return [];
+  const out: number[] = [];
+  for (const item of value) {
+    const n = Math.floor(Number(item));
+    if (!Number.isFinite(n) || n < 0 || n > 7 || out.includes(n)) continue;
+    out.push(n);
+    if (out.length >= 3) break;
+  }
+  return out;
+}
+
+function sameMates(a: number[], b: number[]): boolean {
+  return a.length === b.length && a.every((n, i) => n === b[i]);
+}
 
 function serverOf(data: Omit<EcDilutionConfigSnapshot, 'isLoading' | 'isSaving'>): ServerDilution {
   return {
@@ -53,6 +75,8 @@ function serverOf(data: Omit<EcDilutionConfigSnapshot, 'isLoading' | 'isSaving'>
     dilution_fill_relay: data.dilution_fill_relay,
     dilution_drain_slave_mac: data.dilution_drain_slave_mac,
     dilution_fill_slave_mac: data.dilution_fill_slave_mac,
+    dilution_drain_mates: data.dilution_drain_mates,
+    dilution_fill_mates: data.dilution_fill_mates,
   };
 }
 
@@ -84,6 +108,12 @@ function patchFromRow(base: ServerDilution, row: ControllerConfigChange): Partia
     const mac = normalizeSlaveMac(row.dilution_fill_slave_mac);
     if (mac !== base.dilution_fill_slave_mac) patch.dilution_fill_slave_mac = mac;
   }
+  if (row.dilution_drain_mates !== undefined && !sameMates(parseMates(row.dilution_drain_mates), base.dilution_drain_mates)) {
+    patch.dilution_drain_mates = parseMates(row.dilution_drain_mates);
+  }
+  if (row.dilution_fill_mates !== undefined && !sameMates(parseMates(row.dilution_fill_mates), base.dilution_fill_mates)) {
+    patch.dilution_fill_mates = parseMates(row.dilution_fill_mates);
+  }
   return Object.keys(patch).length > 0 ? patch : null;
 }
 
@@ -98,6 +128,8 @@ function parseConfig(data: Record<string, unknown>): Omit<EcDilutionConfigSnapsh
     dilution_fill_slave_mac: normalizeSlaveMac(
       typeof data.dilution_fill_slave_mac === 'string' ? data.dilution_fill_slave_mac : ''
     ),
+    dilution_drain_mates: parseMates(data.dilution_drain_mates),
+    dilution_fill_mates: parseMates(data.dilution_fill_mates),
     dilution_max_volume_l: Number(data.dilution_max_volume_l) || 50,
     flowmeter_pulses_per_liter: Number(data.flowmeter_pulses_per_liter) || 450,
     dilution_fill_flow_lps: Number(data.dilution_fill_flow_lps) || 0.5,
@@ -156,6 +188,12 @@ export function useEcDilutionConfig(deviceId: string, enabled = true) {
         }
         if (patch.dilution_fill_slave_mac !== undefined) {
           body.dilution_fill_slave_mac = patch.dilution_fill_slave_mac || null;
+        }
+        if (patch.dilution_drain_mates !== undefined) {
+          body.dilution_drain_mates = patch.dilution_drain_mates;
+        }
+        if (patch.dilution_fill_mates !== undefined) {
+          body.dilution_fill_mates = patch.dilution_fill_mates;
         }
         if (patch.dilution_max_volume_l !== undefined) {
           body.dilution_max_volume_l = patch.dilution_max_volume_l;
