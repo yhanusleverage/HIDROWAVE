@@ -25,9 +25,11 @@ import { useLanguage } from '@/contexts/LanguageContext';
 
 interface EcAutoStatusCardProps {
   deviceId: string;
+  /** Si viene del Dashboard, misma fuente PV que Sensor EC. */
+  liveEc?: number | null;
 }
 
-export function EcAutoStatusCard({ deviceId }: EcAutoStatusCardProps) {
+export function EcAutoStatusCard({ deviceId, liveEc }: EcAutoStatusCardProps) {
   const { t } = useLanguage();
   const ec = t.automacao.ec;
   const dil = t.automacao.dilution;
@@ -36,7 +38,13 @@ export function EcAutoStatusCard({ deviceId }: EcAutoStatusCardProps) {
   const active = Boolean(deviceId?.trim());
   const ecConfig = useEcConfig(deviceId, active);
   const configReady = active && !ecConfig.isLoading;
-  const { ec: ecAtual } = useHydroEcReading(deviceId, active, { liveOnly: true });
+  const useSharedPv = liveEc !== undefined;
+  const { ec: ecFromHook } = useHydroEcReading(
+    deviceId,
+    active && !useSharedPv,
+    { liveOnly: true }
+  );
+  const ecAtual = useSharedPv ? liveEc ?? null : ecFromHook;
   const ecError =
     ecAtual != null && ecConfig.ec_setpoint > 0
       ? ecErrorAbs(ecConfig.ec_setpoint, ecAtual)

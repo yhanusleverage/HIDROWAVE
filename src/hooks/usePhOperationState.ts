@@ -380,11 +380,12 @@ export function usePhOperationState(
       snapshot.state === 'recirculating' ||
       snapshot.state === 'ph_check_pending' ||
       snapshot.state === 'dosing' ||
+      snapshot.operationCycleRemainingSec > 0 ||
       (snapshot.state === 'idle' && snapshot.nextCheckInSec > 0);
     if (!needsTick) return;
     const id = setInterval(() => setNowTick(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [snapshot.state, snapshot.nextCheckInSec]);
+  }, [snapshot.state, snapshot.nextCheckInSec, snapshot.operationCycleRemainingSec]);
 
   const operationRemainingSec = tickRemaining(snapshot, nowTick);
   const operationCycleRemainingSec = tickCycleRemaining(snapshot, nowTick);
@@ -422,10 +423,14 @@ export function usePhOperationState(
     (firmwareDosando ||
       (relayDosandoFallback && snapshot.state !== 'recirculating'));
 
+  const cycleActive =
+    autoOn &&
+    (snapshot.state === 'dosing' || snapshot.state === 'recirculating');
+
   return {
     state: autoOn ? snapshot.state : 'idle',
     operationRemainingSec: autoOn ? operationRemainingSec : 0,
-    operationCycleRemainingSec: autoOn ? operationCycleRemainingSec : 0,
+    operationCycleRemainingSec: cycleActive ? operationCycleRemainingSec : 0,
     nextCheckInSec: autoOn ? nextCheckInSec : 0,
     isDosando,
     isAguardandoRecirculacao,

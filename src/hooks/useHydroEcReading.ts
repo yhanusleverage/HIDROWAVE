@@ -1,6 +1,7 @@
 /**
  * Leitura EC/pH de hydro_measurements — REST (/api/hydro-data) + WSS.
- * liveOnly: dashboard — só PV fresco; default stale-while-revalidate para /automacao.
+ * liveOnly: dashboard — mesma lógica que page.tsx (mergeHydroLiveState);
+ * default: stale-while-revalidate para /automacao.
  */
 
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from 'react';
@@ -9,9 +10,12 @@ import { subscribeSensorMeasurements } from '@/lib/realtime/sensor-measurements'
 import { resolveEcForDisplay, HYDRO_EC_FALLBACK_MS } from '@/lib/realtime/hydro-ec';
 import { resolvePh, resolvePhForDisplay } from '@/lib/realtime/hydro-ph';
 import {
+  emptyHydroLiveState,
   isHydroRowFresh,
+  mergeHydroLiveState,
   resolveLiveEcForDisplay,
   resolveLivePhForDisplay,
+  type HydroLiveState,
 } from '@/lib/realtime/hydro-freshness';
 import { hasHydroSensorReading } from '@/lib/realtime/hydro-sensor';
 import { setVisibleInterval } from '@/lib/realtime/visible-interval';
@@ -46,36 +50,53 @@ function hasHydroFields(row: HydroMeasurement | null | undefined): boolean {
   );
 }
 
-function applyHydroRow(
+function applyLiveOnlyRow(
   row: HydroMeasurement,
-  liveOnly: boolean,
+  liveRef: { current: HydroLiveState },
   setEc: Dispatch<SetStateAction<number | null>>,
   setPh: Dispatch<SetStateAction<number | null>>,
   setPhRaw: Dispatch<SetStateAction<number | null>>,
   setLastUpdatedAt: Dispatch<SetStateAction<number | null>>,
   setSensorUpdatedAt: Dispatch<SetStateAction<string | null>>
 ) {
-  const sensorFresh = hasHydroSensorReading(row) && isHydroRowFresh(row);
-  const sensorTs = row.created_at ?? null;
+  const next = mergeHydroLiveState(liveRef.current, row);
+  liveRef.current = next;
 
+  const liveEc = resolveLiveEcForDisplay(next.row, next.sensorUpdatedAt);
+  const livePh = resolveLivePhForDisplay(next.row, next.sensorUpdatedAt);
+
+  setEc(liveEc);
+  setPh(livePh);
+  setPhRaw(livePh);
+  setSensorUpdatedAt(next.sensorUpdatedAt);
+  setLastUpdatedAt(Date.now());
+}
+
+function applyHydroRow(
+  row: HydroMeasurement,
+  liveOnly: boolean,
+  liveRef: { current: HydroLiveState },
+  setEc: Dispatch<SetStateAction<number | null>>,
+  setPh: Dispatch<SetStateAction<number | null>>,
+  setPhRaw: Dispatch<SetStateAction<number | null>>,
+  setLastUpdatedAt: Dispatch<SetStateAction<number | null>>,
+  setSensorUpdatedAt: Dispatch<SetStateAction<string | null>>
+) {
   if (liveOnly) {
-    if (!sensorFresh) {
-      setEc(null);
-      setPh(null);
-      setPhRaw(null);
-      setSensorUpdatedAt(null);
-      return;
-    }
-
-    setEc(resolveLiveEcForDisplay(row, sensorTs));
-    const livePh = resolveLivePhForDisplay(row, sensorTs);
-    setPh(livePh);
-    setPhRaw(livePh);
-    setSensorUpdatedAt(sensorTs);
-    setLastUpdatedAt(Date.now());
+    applyLiveOnlyRow(
+      row,
+      liveRef,
+      setEc,
+      setPh,
+      setPhRaw,
+      setLastUpdatedAt,
+      setSensorUpdatedAt
+    );
     return;
   }
 
+  const sensorFresh = hasHydroSensorReading(row) && isHydroRowFresh(row);
+  const sensorTs = row.created_at ?? null;
   const ec = resolveEcForDisplay(row);
   const rawPh = resolvePh(row);
   const displayPh = resolvePhForDisplay(row);
@@ -112,6 +133,7 @@ export function useHydroEcReading(
   const [, setSensorUpdatedAt] = useState<string | null>(null);
   const deviceIdRef = useRef(deviceId);
   const liveOnlyRef = useRef(liveOnly);
+  const liveStateRef = useRef<HydroLiveState>(emptyHydroLiveState());
   deviceIdRef.current = deviceId;
   liveOnlyRef.current = liveOnly;
 
@@ -135,6 +157,7 @@ export function useHydroEcReading(
       applyHydroRow(
         data,
         liveOnlyRef.current,
+        liveStateRef,
         setEc,
         setPh,
         setPhRaw,
@@ -154,6 +177,7 @@ export function useHydroEcReading(
     setPhRaw(null);
     setLastUpdatedAt(null);
     setSensorUpdatedAt(null);
+    liveStateRef.current = emptyHydroLiveState();
   }, [deviceId]);
 
   useEffect(() => {
@@ -169,6 +193,7 @@ export function useHydroEcReading(
         applyHydroRow(
           row,
           liveOnlyRef.current,
+          liveStateRef,
           setEc,
           setPh,
           setPhRaw,

@@ -761,14 +761,12 @@ export default function PhControllerPanel({
     return Number.isFinite(n) ? n : null;
   }, [currentPhRaw, currentPh]);
 
+  /** Solo PV de sensor — nunca inventar pH desde ph_dosages.ph_before. */
   const displayPh = useMemo(() => {
     if (currentPh != null && Number.isFinite(currentPh)) return currentPh;
     if (pvRaw != null) return pvRaw;
-    if (stalePhFromDosage != null && Number.isFinite(stalePhFromDosage)) {
-      return stalePhFromDosage;
-    }
     return null;
-  }, [currentPh, pvRaw, stalePhFromDosage]);
+  }, [currentPh, pvRaw]);
 
   const pvDebugNote = useMemo(() => {
     if (displayPh == null) return null;

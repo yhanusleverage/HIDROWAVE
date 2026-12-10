@@ -7,15 +7,22 @@ import CropCalendar from '@/components/CropCalendar';
 
 export interface DashboardAutoControlSectionProps {
   selectedDeviceId: string;
+  /** PV unificado con Sensor cards (mergeHydroLiveState en page.tsx). */
+  displayEc?: number | null;
+  displayPh?: number | null;
 }
 
-export function DashboardAutoControlSection({ selectedDeviceId }: DashboardAutoControlSectionProps) {
+export function DashboardAutoControlSection({
+  selectedDeviceId,
+  displayEc,
+  displayPh,
+}: DashboardAutoControlSectionProps) {
   if (!selectedDeviceId) return null;
 
   return (
     <>
-      <EcAutoStatusCard deviceId={selectedDeviceId} />
-      <PhAutoStatusCard deviceId={selectedDeviceId} />
+      <EcAutoStatusCard deviceId={selectedDeviceId} liveEc={displayEc} />
+      <PhAutoStatusCard deviceId={selectedDeviceId} livePh={displayPh} />
     </>
   );
 }

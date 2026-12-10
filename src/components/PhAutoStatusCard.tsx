@@ -25,9 +25,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 
 interface PhAutoStatusCardProps {
   deviceId: string;
+  /** Si viene del Dashboard, misma fuente PV que Sensor pH. */
+  livePh?: number | null;
 }
 
-export function PhAutoStatusCard({ deviceId }: PhAutoStatusCardProps) {
+export function PhAutoStatusCard({ deviceId, livePh }: PhAutoStatusCardProps) {
   const { t } = useLanguage();
   const ph = t.automacao.ph;
   const auto = t.dashboard.auto;
@@ -55,7 +57,13 @@ export function PhAutoStatusCard({ deviceId }: PhAutoStatusCardProps) {
     },
   });
 
-  const { ph: phAtual } = useHydroEcReading(deviceId, active, { liveOnly: true });
+  const useSharedPv = livePh !== undefined;
+  const { ph: phFromHook } = useHydroEcReading(
+    deviceId,
+    active && !useSharedPv,
+    { liveOnly: true }
+  );
+  const phAtual = useSharedPv ? livePh ?? null : phFromHook;
   const levels = useLevelSensors(deviceId, active);
   const phError =
     phAtual != null && phConfig.ph_setpoint > 0

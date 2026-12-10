@@ -404,13 +404,14 @@ export function useEcOperationState(
       snapshot.state === 'waiting_nutrient' ||
       snapshot.state === 'diluting_draining' ||
       snapshot.state === 'diluting_filling' ||
+      snapshot.operationCycleRemainingSec > 0 ||
       (snapshot.state === 'idle' && snapshot.nextCheckInSec > 0);
 
     if (!needsTick) return;
 
     const id = setInterval(() => setNowTick(Date.now()), 1000);
     return () => clearInterval(id);
-  }, [snapshot.state, snapshot.nextCheckInSec]);
+  }, [snapshot.state, snapshot.nextCheckInSec, snapshot.operationCycleRemainingSec]);
 
   const operationRemainingSec = tickRemaining(snapshot, nowTick);
   const operationCycleRemainingSec = tickCycleRemaining(snapshot, nowTick);
@@ -450,13 +451,20 @@ export function useEcOperationState(
 
   const displayState = autoOn || isDilutionState ? snapshot.state : 'idle';
 
+  /** Solo durante secuencia de dose/recirc — nunca en idle/check_pending (anti-huérfano). */
+  const cycleActive =
+    autoOn &&
+    !isDilutionState &&
+    (snapshot.state === 'dosing' ||
+      snapshot.state === 'waiting_nutrient' ||
+      snapshot.state === 'recirculating');
+
   return {
     state: displayState,
     operationRemainingSec:
       autoOn || isDilutionState ? operationRemainingSec : 0,
     /** ETA global dose+recirc; 0 si idle, diluyendo o firmware antiguo sin campo. */
-    operationCycleRemainingSec:
-      autoOn && !isDilutionState ? operationCycleRemainingSec : 0,
+    operationCycleRemainingSec: cycleActive ? operationCycleRemainingSec : 0,
     nextCheckInSec: autoOn ? nextCheckInSec : 0,
     /** Secuencia activa: dosing o pausa corta entre nutrientes (sin badge aparte) */
     isDosando:

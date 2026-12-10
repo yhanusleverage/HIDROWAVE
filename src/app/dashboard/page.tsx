@@ -466,6 +466,8 @@ export default function DashboardPage() {
         <DashboardAutoControlSection
           key={`auto-${selectedDeviceId || 'none'}`}
           selectedDeviceId={selectedDeviceId}
+          displayEc={displayEc}
+          displayPh={displayPh}
         />
 
         <DashboardCropSection
