@@ -393,183 +393,128 @@ export function EcDilutionSection({
               {dil.relaysTitle}
             </p>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <SlaveRelaySelect
-                  slaves={espnowSlaves}
-                  label={dil.drainRelay}
-                  value={drainRef}
-                  reserved={reservedRelays.filter(
-                    (r) => !(drainRef && r.slaveMac === drainRef.slaveMac && r.relayId === drainRef.relayId)
-                  )}
-                  onChange={setDrainRef}
-                  disabled={controlsDisabled}
-                  emptyMessage={dil.emptyRelays}
-                />
-                {config.dilution_drain_slave_mac &&
-                  config.dilution_drain_mates.map((relay, index) => (
-                    <div key={`drain-${index}`} className="flex items-end gap-2">
+              {(
+                [
+                  {
+                    key: 'drain' as const,
+                    label: dil.drainRelay,
+                    value: drainRef,
+                    mac: config.dilution_drain_slave_mac,
+                    mates: config.dilution_drain_mates,
+                    onPrimary: setDrainRef,
+                    onMates: (next: number[]) =>
+                      config.updateLocal({ dilution_drain_mates: next }),
+                  },
+                  {
+                    key: 'fill' as const,
+                    label: dil.fillRelay,
+                    value: fillRef,
+                    mac: config.dilution_fill_slave_mac,
+                    mates: config.dilution_fill_mates,
+                    onPrimary: setFillRef,
+                    onMates: (next: number[]) =>
+                      config.updateLocal({ dilution_fill_mates: next }),
+                  },
+                ] as const
+              ).map((side) => {
+                const otherMac =
+                  side.key === 'drain'
+                    ? config.dilution_fill_slave_mac
+                    : config.dilution_drain_slave_mac;
+                const otherRelays =
+                  side.key === 'drain'
+                    ? [config.dilution_fill_relay, ...config.dilution_fill_mates]
+                    : [config.dilution_drain_relay, ...config.dilution_drain_mates];
+                const sameAtlas =
+                  side.mac.toUpperCase() !== '' &&
+                  side.mac.toUpperCase() === otherMac.toUpperCase();
+                const atlasSlaves = espnowSlaves.filter(
+                  (slave) => slave.macAddress.toUpperCase() === side.mac.toUpperCase()
+                );
+                return (
+                  <div key={side.key} className="space-y-3">
+                    <div className="flex items-center gap-3">
                       <div className="min-w-0 flex-1">
                         <SlaveRelaySelect
-                          slaves={espnowSlaves.filter(
-                            (slave) =>
-                              slave.macAddress.toUpperCase() ===
-                              config.dilution_drain_slave_mac.toUpperCase()
-                          )}
-                          label={`+ ${index + 1}`}
-                          value={{
-                            slaveMac: config.dilution_drain_slave_mac,
-                            relayId: relay,
-                          }}
+                          slaves={espnowSlaves}
+                          label={side.label}
+                          value={side.value}
                           reserved={reservedRelays.filter(
                             (r) =>
                               !(
-                                r.slaveMac.toUpperCase() ===
-                                  config.dilution_drain_slave_mac.toUpperCase() &&
-                                r.relayId === relay
+                                side.value &&
+                                r.slaveMac === side.value.slaveMac &&
+                                r.relayId === side.value.relayId
                               )
                           )}
-                          onChange={(ref) => {
-                            if (!ref) return;
-                            const next = config.dilution_drain_mates.slice();
-                            next[index] = ref.relayId;
-                            config.updateLocal({ dilution_drain_mates: next });
-                          }}
+                          onChange={side.onPrimary}
                           disabled={controlsDisabled}
                           emptyMessage={dil.emptyRelays}
                         />
                       </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          config.updateLocal({
-                            dilution_drain_mates: config.dilution_drain_mates.filter(
-                              (_, i) => i !== index
-                            ),
-                          })
-                        }
-                        disabled={controlsDisabled}
-                        className="mb-0.5 h-10 w-10 shrink-0 rounded-lg border border-dark-border text-lg text-dark-text disabled:opacity-50"
-                        aria-label="-"
-                      >
-                        −
-                      </button>
-                    </div>
-                  ))}
-                {drainRef && config.dilution_drain_mates.length < 3 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const used = [
-                        config.dilution_drain_relay,
-                        ...config.dilution_drain_mates,
-                        ...(config.dilution_drain_slave_mac.toUpperCase() ===
-                        config.dilution_fill_slave_mac.toUpperCase()
-                          ? [config.dilution_fill_relay, ...config.dilution_fill_mates]
-                          : []),
-                      ];
-                      const free = firstFreeRelay(config.dilution_drain_slave_mac, used);
-                      if (free == null) return;
-                      config.updateLocal({
-                        dilution_drain_mates: [...config.dilution_drain_mates, free],
-                      });
-                    }}
-                    disabled={controlsDisabled}
-                    className="h-10 w-10 rounded-lg border border-violet-500/40 text-lg text-violet-200 disabled:opacity-50"
-                    aria-label={dil.addRelay}
-                  >
-                    +
-                  </button>
-                )}
-              </div>
-              <div className="space-y-2">
-                <SlaveRelaySelect
-                  slaves={espnowSlaves}
-                  label={dil.fillRelay}
-                  value={fillRef}
-                  reserved={reservedRelays.filter(
-                    (r) =>
-                      !(fillRef && r.slaveMac === fillRef.slaveMac && r.relayId === fillRef.relayId)
-                  )}
-                  onChange={setFillRef}
-                  disabled={controlsDisabled}
-                  emptyMessage={dil.emptyRelays}
-                />
-                {config.dilution_fill_slave_mac &&
-                  config.dilution_fill_mates.map((relay, index) => (
-                    <div key={`fill-${index}`} className="flex items-end gap-2">
-                      <div className="min-w-0 flex-1">
-                        <SlaveRelaySelect
-                          slaves={espnowSlaves.filter(
-                            (slave) =>
-                              slave.macAddress.toUpperCase() ===
-                              config.dilution_fill_slave_mac.toUpperCase()
-                          )}
-                          label={`+ ${index + 1}`}
-                          value={{
-                            slaveMac: config.dilution_fill_slave_mac,
-                            relayId: relay,
-                          }}
-                          reserved={reservedRelays.filter(
-                            (r) =>
-                              !(
-                                r.slaveMac.toUpperCase() ===
-                                  config.dilution_fill_slave_mac.toUpperCase() &&
-                                r.relayId === relay
-                              )
-                          )}
-                          onChange={(ref) => {
-                            if (!ref) return;
-                            const next = config.dilution_fill_mates.slice();
-                            next[index] = ref.relayId;
-                            config.updateLocal({ dilution_fill_mates: next });
+                      {side.value && side.mates.length < 3 && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const primary = side.value?.relayId ?? -1;
+                            const used = [
+                              primary,
+                              ...side.mates,
+                              ...(sameAtlas ? otherRelays : []),
+                            ];
+                            const free = firstFreeRelay(side.mac, used);
+                            if (free == null) return;
+                            side.onMates([...side.mates, free]);
                           }}
                           disabled={controlsDisabled}
-                          emptyMessage={dil.emptyRelays}
-                        />
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          config.updateLocal({
-                            dilution_fill_mates: config.dilution_fill_mates.filter(
-                              (_, i) => i !== index
-                            ),
-                          })
-                        }
-                        disabled={controlsDisabled}
-                        className="mb-0.5 h-10 w-10 shrink-0 rounded-lg border border-dark-border text-lg text-dark-text disabled:opacity-50"
-                        aria-label="-"
-                      >
-                        −
-                      </button>
+                          className="h-16 w-16 shrink-0 self-center rounded-xl border border-violet-400/50 bg-violet-500/10 text-4xl leading-none text-violet-100 disabled:opacity-50"
+                          aria-label={dil.addRelay}
+                        >
+                          +
+                        </button>
+                      )}
                     </div>
-                  ))}
-                {fillRef && config.dilution_fill_mates.length < 3 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const used = [
-                        config.dilution_fill_relay,
-                        ...config.dilution_fill_mates,
-                        ...(config.dilution_fill_slave_mac.toUpperCase() ===
-                        config.dilution_drain_slave_mac.toUpperCase()
-                          ? [config.dilution_drain_relay, ...config.dilution_drain_mates]
-                          : []),
-                      ];
-                      const free = firstFreeRelay(config.dilution_fill_slave_mac, used);
-                      if (free == null) return;
-                      config.updateLocal({
-                        dilution_fill_mates: [...config.dilution_fill_mates, free],
-                      });
-                    }}
-                    disabled={controlsDisabled}
-                    className="h-10 w-10 rounded-lg border border-violet-500/40 text-lg text-violet-200 disabled:opacity-50"
-                    aria-label={dil.addRelay}
-                  >
-                    +
-                  </button>
-                )}
-              </div>
+                    {side.mac &&
+                      side.mates.map((relay, index) => (
+                        <div key={`${side.key}-${index}`} className="flex items-center gap-3">
+                          <div className="min-w-0 flex-1">
+                            <SlaveRelaySelect
+                              slaves={atlasSlaves}
+                              label={`+ ${index + 1}`}
+                              value={{ slaveMac: side.mac, relayId: relay }}
+                              reserved={reservedRelays.filter(
+                                (r) =>
+                                  !(
+                                    r.slaveMac.toUpperCase() === side.mac.toUpperCase() &&
+                                    r.relayId === relay
+                                  )
+                              )}
+                              onChange={(ref) => {
+                                if (!ref) return;
+                                const next = side.mates.slice();
+                                next[index] = ref.relayId;
+                                side.onMates(next);
+                              }}
+                              disabled={controlsDisabled}
+                              emptyMessage={dil.emptyRelays}
+                            />
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              side.onMates(side.mates.filter((_, i) => i !== index))
+                            }
+                            disabled={controlsDisabled}
+                            className="h-16 w-16 shrink-0 self-center rounded-xl border border-dark-border text-4xl leading-none text-dark-text disabled:opacity-50"
+                            aria-label="-"
+                          >
+                            −
+                          </button>
+                        </div>
+                      ))}
+                  </div>
+                );
+              })}
             </div>
           </div>
 

@@ -104,9 +104,9 @@ Híbrido: embarcado no hace claim; web lee registered/claimed para UI.
 
 ### Enable = Armado (web)
 
-En HMI: `autoEc = dosingArmed && autoEcEnabled` ([`HMI_UART.md`](../../../HMI-INTERFACE-main/docs/HMI_UART.md)).
+En HMI: preferencia `autoEc`/`autoPh` + candado `dosingArmed`. **ON efectivo** = `dosingArmed && autoEcEnabled` (Master publica eso a MQTT/`auto_enabled`; prefs NVS no se borran al desarmar).
 
-En web (decisión F0): **`auto_enabled` EC/pH = armed de producto**. Sin botón Armado aparte. Con Auto ON → bloquear Prime/Dose manual (misma regla de seguridad HMI).
+En web (decisión F0): **`auto_enabled` EC/pH = ON efectivo** (lo que el Master sincroniza). Sin botón Armado aparte. Con Auto ON → bloquear Prime/Dose manual (misma regla de seguridad HMI).
 
 Lock password existente = cortina de edición (no renombrar a Armado).
 

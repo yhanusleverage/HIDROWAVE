@@ -84,6 +84,8 @@ export function EcMalhaFechadaConfig({
         dilution_drain_relay: config.dilution_drain_relay,
         dilution_fill_slave_mac: config.dilution_fill_slave_mac,
         dilution_fill_relay: config.dilution_fill_relay,
+        dilution_drain_mates: config.dilution_drain_mates ?? [],
+        dilution_fill_mates: config.dilution_fill_mates ?? [],
       },
       espnowSlaves
     );
@@ -97,6 +99,8 @@ export function EcMalhaFechadaConfig({
       dilution_drain_relay: config.dilution_drain_relay,
       dilution_fill_slave_mac: config.dilution_fill_slave_mac,
       dilution_fill_relay: config.dilution_fill_relay,
+      dilution_drain_mates: config.dilution_drain_mates ?? [],
+      dilution_fill_mates: config.dilution_fill_mates ?? [],
       dilution_auto_enabled: config.dilution_auto_enabled,
     });
 
@@ -120,18 +124,41 @@ export function EcMalhaFechadaConfig({
     [config, dil.toastAutoOff, dil.toastAutoOn, dil.toastToggleError]
   );
 
+  const drainMates = config.dilution_drain_mates ?? [];
+  const fillMates = config.dilution_fill_mates ?? [];
+
   const setDrainRef = (ref: SlaveRelayRef | null) => {
+    const sameMac = ref?.slaveMac === config.dilution_drain_slave_mac;
     config.updateLocal({
       dilution_drain_slave_mac: ref?.slaveMac ?? '',
       dilution_drain_relay: ref?.relayId ?? -1,
+      dilution_drain_mates: !ref
+        ? []
+        : sameMac
+          ? drainMates.filter((relay) => relay !== ref.relayId)
+          : [],
     });
   };
 
   const setFillRef = (ref: SlaveRelayRef | null) => {
+    const sameMac = ref?.slaveMac === config.dilution_fill_slave_mac;
     config.updateLocal({
       dilution_fill_slave_mac: ref?.slaveMac ?? '',
       dilution_fill_relay: ref?.relayId ?? -1,
+      dilution_fill_mates: !ref
+        ? []
+        : sameMac
+          ? fillMates.filter((relay) => relay !== ref.relayId)
+          : [],
     });
+  };
+
+  const firstFreeRelay = (mac: string, used: number[]): number | null => {
+    const slave = espnowSlaves.find(
+      (item) => item.macAddress.toUpperCase() === mac.toUpperCase()
+    );
+    const ids = slave?.relays?.map((relay) => relay.id) ?? [0, 1, 2, 3, 4, 5, 6, 7];
+    return ids.find((id) => id >= 0 && id <= 7 && !used.includes(id)) ?? null;
   };
 
   return (
@@ -164,24 +191,135 @@ export function EcMalhaFechadaConfig({
           Relés Atlas (dreno + reposição)
         </p>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          <SlaveRelaySelect
-            slaves={espnowSlaves}
-            label="Relé dreno"
-            value={drainRef}
-            reserved={fillReserved}
-            onChange={setDrainRef}
-            disabled={controlsDisabled}
-            emptyMessage="Nenhum relé Atlas disponível."
-          />
-          <SlaveRelaySelect
-            slaves={espnowSlaves}
-            label="Relé reposição (água)"
-            value={fillRef}
-            reserved={drainReserved}
-            onChange={setFillRef}
-            disabled={controlsDisabled}
-            emptyMessage="Nenhum relé Atlas disponível."
-          />
+          {(
+            [
+              {
+                key: 'drain' as const,
+                label: 'Relé dreno',
+                value: drainRef,
+                mac: config.dilution_drain_slave_mac,
+                mates: drainMates,
+                onPrimary: setDrainRef,
+                onMates: (next: number[]) =>
+                  config.updateLocal({ dilution_drain_mates: next }),
+              },
+              {
+                key: 'fill' as const,
+                label: 'Relé reposição (água)',
+                value: fillRef,
+                mac: config.dilution_fill_slave_mac,
+                mates: fillMates,
+                onPrimary: setFillRef,
+                onMates: (next: number[]) =>
+                  config.updateLocal({ dilution_fill_mates: next }),
+              },
+            ] as const
+          ).map((side) => {
+            const otherMac =
+              side.key === 'drain'
+                ? config.dilution_fill_slave_mac
+                : config.dilution_drain_slave_mac;
+            const otherRelays =
+              side.key === 'drain'
+                ? [config.dilution_fill_relay, ...fillMates]
+                : [config.dilution_drain_relay, ...drainMates];
+            const sameAtlas =
+              side.mac.toUpperCase() !== '' &&
+              side.mac.toUpperCase() === otherMac.toUpperCase();
+            const atlasSlaves = espnowSlaves.filter(
+              (slave) => slave.macAddress.toUpperCase() === side.mac.toUpperCase()
+            );
+            const reserved = [
+              ...(side.key === 'drain' ? fillReserved : drainReserved),
+              ...side.mates.map((relayId) => ({ slaveMac: side.mac, relayId })),
+              ...(sameAtlas
+                ? otherRelays
+                    .filter((relayId) => relayId >= 0)
+                    .map((relayId) => ({ slaveMac: otherMac, relayId }))
+                : []),
+            ];
+            return (
+              <div key={side.key} className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <SlaveRelaySelect
+                      slaves={espnowSlaves}
+                      label={side.label}
+                      value={side.value}
+                      reserved={reserved.filter(
+                        (r) =>
+                          !(
+                            side.value &&
+                            r.slaveMac === side.value.slaveMac &&
+                            r.relayId === side.value.relayId
+                          )
+                      )}
+                      onChange={side.onPrimary}
+                      disabled={controlsDisabled}
+                      emptyMessage="Nenhum relé Atlas disponível."
+                    />
+                  </div>
+                  {side.mates.length < 3 && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (!side.value) return;
+                        const used = [
+                          side.value.relayId,
+                          ...side.mates,
+                          ...(sameAtlas ? otherRelays : []),
+                        ];
+                        const free = firstFreeRelay(side.mac, used);
+                        if (free == null) return;
+                        side.onMates([...side.mates, free]);
+                      }}
+                      disabled={controlsDisabled || !side.value}
+                      className="h-16 w-16 shrink-0 self-center rounded-xl border border-violet-400/50 bg-violet-500/10 text-4xl leading-none text-violet-100 disabled:opacity-40"
+                      aria-label={dil.addRelay}
+                    >
+                      +
+                    </button>
+                  )}
+                </div>
+                {side.mac &&
+                  side.mates.map((relay, index) => (
+                    <div key={`${side.key}-${index}`} className="flex items-center gap-3">
+                      <div className="min-w-0 flex-1">
+                        <SlaveRelaySelect
+                          slaves={atlasSlaves}
+                          label={`+ ${index + 1}`}
+                          value={{ slaveMac: side.mac, relayId: relay }}
+                          reserved={reserved.filter(
+                            (r) =>
+                              !(
+                                r.slaveMac.toUpperCase() === side.mac.toUpperCase() &&
+                                r.relayId === relay
+                              )
+                          )}
+                          onChange={(ref) => {
+                            if (!ref) return;
+                            const next = side.mates.slice();
+                            next[index] = ref.relayId;
+                            side.onMates(next);
+                          }}
+                          disabled={controlsDisabled}
+                          emptyMessage="Nenhum relé Atlas disponível."
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => side.onMates(side.mates.filter((_, i) => i !== index))}
+                        disabled={controlsDisabled}
+                        className="h-16 w-16 shrink-0 self-center rounded-xl border border-dark-border text-4xl leading-none text-dark-text disabled:opacity-40"
+                        aria-label="-"
+                      >
+                        −
+                      </button>
+                    </div>
+                  ))}
+              </div>
+            );
+          })}
         </div>
       </div>
 
