@@ -2,11 +2,20 @@
 
 /**
  * Capa designer — detalhe por nutriente da última secuencia (fora do bloco Status do Controle).
+ * Cor: índice automático; clique no nome abre paleta (override em localStorage por device).
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { subscribeNutrientDosageInserts } from '@/lib/realtime/nutrient-dosages';
+import {
+  loadNutrientColorOverrides,
+  nutrientColorMapKey,
+  NUTRIENT_SEGMENT_PALETTE,
+  resolveNutrientSegmentColors,
+  saveNutrientColorOverrides,
+  type NutrientSegmentColorId,
+} from '@/lib/nutrient-composition-colors';
 
 interface NutrientDosageRow {
   nutrient_name: string;
@@ -21,18 +30,6 @@ interface NutrientDosageDetailProps {
   sequenceId: string | null;
   enabled?: boolean;
 }
-
-/** Paleta fixa por índice — até 8 nutrientes por secuencia */
-const SEGMENT_COLORS = [
-  { bar: 'bg-aqua-500', legend: 'bg-aqua-500' },
-  { bar: 'bg-primary-500', legend: 'bg-primary-500' },
-  { bar: 'bg-emerald-500', legend: 'bg-emerald-500' },
-  { bar: 'bg-violet-500', legend: 'bg-violet-500' },
-  { bar: 'bg-amber-500', legend: 'bg-amber-500' },
-  { bar: 'bg-rose-500', legend: 'bg-rose-500' },
-  { bar: 'bg-cyan-500', legend: 'bg-cyan-500' },
-  { bar: 'bg-orange-500', legend: 'bg-orange-500' },
-] as const;
 
 function formatPct(value: number): string {
   return value.toLocaleString('pt-BR', {
@@ -93,8 +90,53 @@ export function NutrientDosageDetail({
 }: NutrientDosageDetailProps) {
   const [rows, setRows] = useState<NutrientDosageRow[]>([]);
   const [expanded, setExpanded] = useState(false);
+  const [colorOverrides, setColorOverrides] = useState<
+    Record<string, NutrientSegmentColorId>
+  >({});
+  const [paletteKey, setPaletteKey] = useState<string | null>(null);
+  const paletteRef = useRef<HTMLDivElement | null>(null);
   const sequenceIdRef = useRef(sequenceId);
   sequenceIdRef.current = sequenceId;
+
+  useEffect(() => {
+    setColorOverrides(loadNutrientColorOverrides(deviceId));
+    setPaletteKey(null);
+  }, [deviceId]);
+
+  useEffect(() => {
+    if (!paletteKey) return;
+    const onDoc = (e: MouseEvent) => {
+      if (paletteRef.current && !paletteRef.current.contains(e.target as Node)) {
+        setPaletteKey(null);
+      }
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPaletteKey(null);
+    };
+    document.addEventListener('mousedown', onDoc);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDoc);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [paletteKey]);
+
+  const setOverride = useCallback(
+    (mapKey: string, colorId: NutrientSegmentColorId | null) => {
+      setColorOverrides((prev) => {
+        const next = { ...prev };
+        if (colorId == null) {
+          delete next[mapKey];
+        } else {
+          next[mapKey] = colorId;
+        }
+        saveNutrientColorOverrides(deviceId, next);
+        return next;
+      });
+      setPaletteKey(null);
+    },
+    [deviceId]
+  );
 
   const load = useCallback(async () => {
     if (!enabled || !deviceId?.trim() || !sequenceId) {
@@ -140,10 +182,11 @@ export function NutrientDosageDetail({
       const ml = Number(row.dosage_ml) || 0;
       const pct = totalMl > 0 ? (ml / totalMl) * 100 : 0;
       const name = row.nutrient_name || `Relé ${row.relay_number + 1}`;
-      const colors = SEGMENT_COLORS[idx % SEGMENT_COLORS.length];
-      return { row, ml, pct, name, colors, idx };
+      const mapKey = nutrientColorMapKey(name, row.relay_number);
+      const colors = resolveNutrientSegmentColors(idx, colorOverrides[mapKey]);
+      return { row, ml, pct, name, colors, idx, mapKey };
     });
-  }, [aggregatedRows]);
+  }, [aggregatedRows, colorOverrides]);
 
   if (!sequenceId || rows.length === 0) {
     return null;
@@ -182,7 +225,7 @@ export function NutrientDosageDetail({
               </span>
               {!singleNutrient && (
                 <p className="text-[11px] text-dark-textSecondary mt-0.5 normal-case tracking-normal">
-                  participação de cada nutriente no volume total
+                  participação de cada nutriente no volume total · clique no nome para cor
                 </p>
               )}
             </div>
@@ -238,45 +281,108 @@ export function NutrientDosageDetail({
           )}
 
           <ul className="divide-y divide-dark-border border-t border-dark-border pt-1">
-            {composition.map(({ row, ml, pct, name, colors, idx }) => (
-              <li
-                key={`${row.nutrient_name}-${row.relay_number}-${idx}`}
-                className="py-2.5 space-y-1.5"
-              >
-                <div className="flex items-center justify-between gap-2 text-sm">
-                  <span className="text-dark-text shrink-0">
-                    {name}
-                    <span className="text-dark-textSecondary ml-2">
-                      R{row.relay_number + 1}
-                    </span>
-                  </span>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <span className="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded bg-dark-surface border border-dark-border text-aqua-400">
-                      {formatPct(pct)}%
-                    </span>
-                    <span className="font-mono tabular-nums text-dark-text">
-                      {formatMl(ml)} ml
-                    </span>
-                    <span className="text-dark-textSecondary text-xs font-mono tabular-nums">
-                      {Number(row.dosage_time_seconds).toLocaleString('pt-BR', {
-                        minimumFractionDigits: 1,
-                        maximumFractionDigits: 1,
-                      })}
-                      s
-                    </span>
-                  </div>
-                </div>
-                <div
-                  className="h-1.5 w-full rounded-full bg-dark-border/60 overflow-hidden"
-                  aria-hidden
+            {composition.map(({ row, ml, pct, name, colors, idx, mapKey }) => {
+              const open = paletteKey === mapKey;
+              const hasOverride = Boolean(colorOverrides[mapKey]);
+              return (
+                <li
+                  key={`${row.nutrient_name}-${row.relay_number}-${idx}`}
+                  className="py-2.5 space-y-1.5 relative"
                 >
+                  <div className="flex items-center justify-between gap-2 text-sm">
+                    <div className="relative shrink-0">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setPaletteKey((k) => (k === mapKey ? null : mapKey));
+                        }}
+                        className="text-dark-text text-left rounded-md px-1 -mx-1 hover:bg-dark-surface/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-aqua-500"
+                        title="Escolher cor da composição"
+                        aria-haspopup="dialog"
+                        aria-expanded={open}
+                      >
+                        {name}
+                        <span className="text-dark-textSecondary ml-2">
+                          R{row.relay_number + 1}
+                        </span>
+                        {hasOverride && (
+                          <span
+                            className={`ml-1.5 inline-block w-2 h-2 rounded-full align-middle ${colors.legend}`}
+                            aria-hidden
+                          />
+                        )}
+                      </button>
+
+                      {open && (
+                        <div
+                          ref={paletteRef}
+                          role="dialog"
+                          aria-label={`Cor de ${name}`}
+                          className="absolute left-0 top-full z-30 mt-1.5 w-52 rounded-lg border border-dark-border bg-dark-card p-2.5 shadow-xl"
+                        >
+                          <p className="text-[10px] uppercase tracking-wide text-dark-textSecondary mb-2">
+                            Cor na composição
+                          </p>
+                          <div className="grid grid-cols-4 gap-1.5">
+                            {NUTRIENT_SEGMENT_PALETTE.map((swatch) => {
+                              const selected = colorOverrides[mapKey] === swatch.id;
+                              return (
+                                <button
+                                  key={swatch.id}
+                                  type="button"
+                                  onClick={() => setOverride(mapKey, swatch.id)}
+                                  className={`h-8 rounded-md border-2 transition-transform hover:scale-105 focus:outline-none focus-visible:ring-1 focus-visible:ring-aqua-400 ${
+                                    selected
+                                      ? 'border-white scale-105'
+                                      : 'border-transparent'
+                                  }`}
+                                  style={{ backgroundColor: swatch.swatch }}
+                                  title={swatch.id}
+                                  aria-label={swatch.id}
+                                  aria-pressed={selected}
+                                />
+                              );
+                            })}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setOverride(mapKey, null)}
+                            className="mt-2 w-full text-[11px] py-1.5 rounded-md border border-dark-border bg-dark-surface text-dark-textSecondary hover:text-dark-text hover:border-aqua-500/40"
+                          >
+                            Automático (por ordem)
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded bg-dark-surface border border-dark-border text-aqua-400">
+                        {formatPct(pct)}%
+                      </span>
+                      <span className="font-mono tabular-nums text-dark-text">
+                        {formatMl(ml)} ml
+                      </span>
+                      <span className="text-dark-textSecondary text-xs font-mono tabular-nums">
+                        {Number(row.dosage_time_seconds).toLocaleString('pt-BR', {
+                          minimumFractionDigits: 1,
+                          maximumFractionDigits: 1,
+                        })}
+                        s
+                      </span>
+                    </div>
+                  </div>
                   <div
-                    className={`h-full rounded-full ${colors.bar}`}
-                    style={{ width: `${Math.max(pct, pct > 0 ? 2 : 0)}%` }}
-                  />
-                </div>
-              </li>
-            ))}
+                    className="h-1.5 w-full rounded-full bg-dark-border/60 overflow-hidden"
+                    aria-hidden
+                  >
+                    <div
+                      className={`h-full rounded-full ${colors.bar}`}
+                      style={{ width: `${Math.max(pct, pct > 0 ? 2 : 0)}%` }}
+                    />
+                  </div>
+                </li>
+              );
+            })}
           </ul>
         </div>
       )}

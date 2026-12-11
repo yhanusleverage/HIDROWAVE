@@ -115,57 +115,59 @@ export function EcGrowerSummaryCard({
     </>
   );
 
-  if (!consumo24h) {
-    const gapLabel =
-      gap == null
-        ? '--'
-        : inBand
-          ? 'No alvo'
-          : gap > 0
-            ? `Faltam ${formatSensorValue(gap, 0)} µS`
-            : `EC acima do alvo (${formatSensorValue(Math.abs(gap), 0)} µS)`;
+  const gapLabel =
+    gap == null
+      ? '--'
+      : inBand
+        ? 'No alvo'
+        : gap > 0
+          ? `Faltam ${formatSensorValue(gap, 0)} µS`
+          : `EC acima do alvo (${formatSensorValue(Math.abs(gap), 0)} µS)`;
 
-    return (
-      <InstrumentCard accent="ec" title="Ajuste agora" tinted>
-        <div className="space-y-2.5 text-base">
-          <MetricRow
-            label="Distância do alvo:"
-            value={gapLabel}
-            variant={inBand ? 'ok' : gap != null && gap > 0 ? 'alarm' : 'default'}
-            domain="ec"
-          />
-          <MetricRow
-            label="Próxima dose estimada:"
-            value={
-              inBand || estimatedDoseMl == null || estimatedDoseMl <= 0
-                ? 'Sem dose'
-                : `${formatMl(estimatedDoseMl, 2)} ml`
-            }
-            variant="preview"
-            domain="ec"
-          />
-          {cycleRows}
-          <MetricRow
-            label="Última dose:"
-            value={
-              lastDoseMl != null
-                ? `${formatMl(lastDoseMl, 2)} ml${lastDoseAt ? ` · ${formatAgoPt(lastDoseAt)}` : ''}`
-                : '-- ml'
-            }
-          />
-          <MetricRow
-            label="Próxima verificação:"
-            value={
-              autoEnabled && showNextCheck && nextCheckInSec > 0
-                ? formatCountdown(nextCheckInSec)
-                : autoEnabled
-                  ? '—'
-                  : 'Auto EC desligado'
-            }
-          />
-        </div>
-      </InstrumentCard>
-    );
+  const ajusteAgora = (
+    <InstrumentCard accent="ec" title="Ajuste agora" tinted>
+      <div className="space-y-2.5 text-base">
+        <MetricRow
+          label="Distância do alvo:"
+          value={gapLabel}
+          variant={inBand ? 'ok' : gap != null && gap > 0 ? 'alarm' : 'default'}
+          domain="ec"
+        />
+        <MetricRow
+          label="Próxima dose estimada:"
+          value={
+            inBand || estimatedDoseMl == null || estimatedDoseMl <= 0
+              ? 'Sem dose'
+              : `${formatMl(estimatedDoseMl, 2)} ml`
+          }
+          variant="preview"
+          domain="ec"
+        />
+        {cycleRows}
+        <MetricRow
+          label="Última dose:"
+          value={
+            lastDoseMl != null
+              ? `${formatMl(lastDoseMl, 2)} ml${lastDoseAt ? ` · ${formatAgoPt(lastDoseAt)}` : ''}`
+              : '-- ml'
+          }
+        />
+        <MetricRow
+          label="Próxima verificação:"
+          value={
+            autoEnabled && showNextCheck && nextCheckInSec > 0
+              ? formatCountdown(nextCheckInSec)
+              : autoEnabled
+                ? '—'
+                : 'Auto EC desligado'
+          }
+        />
+      </div>
+    </InstrumentCard>
+  );
+
+  if (!consumo24h) {
+    return ajusteAgora;
   }
 
   const reading = interpretEcDelta(
@@ -184,7 +186,7 @@ export function EcGrowerSummaryCard({
           ? 'estável'
           : '';
 
-  return (
+  const resumo24h = (
     <InstrumentCard accent="ec" title="Resumo 24 h" tinted ariaLive="polite">
       {loading && !data ? (
         <p className="text-sm text-dark-textSecondary">Carregando consumo…</p>
@@ -238,6 +240,13 @@ export function EcGrowerSummaryCard({
         </div>
       )}
     </InstrumentCard>
+  );
+
+  return (
+    <div className="space-y-4">
+      {ajusteAgora}
+      {resumo24h}
+    </div>
   );
 }
 
@@ -337,56 +346,58 @@ export function PhGrowerSummaryCard({
       </div>
     ) : null;
 
-  if (!consumo24h) {
-    const gapLabel =
-      gap == null
-        ? '--'
-        : inBand
-          ? 'No alvo'
-          : gap > 0
-            ? `${formatSensorValue(gap, 2)} acima do alvo`
-            : `${formatSensorValue(Math.abs(gap), 2)} abaixo do alvo`;
+  const gapLabel =
+    gap == null
+      ? '--'
+      : inBand
+        ? 'No alvo'
+        : gap > 0
+          ? `${formatSensorValue(gap, 2)} acima do alvo`
+          : `${formatSensorValue(Math.abs(gap), 2)} abaixo do alvo`;
 
-    return (
-      <InstrumentCard accent="ph" title="Ajuste agora" tinted>
-        <div className="space-y-2.5 text-base">
-          <MetricRow
-            label="Distância do alvo:"
-            value={gapLabel}
-            variant={inBand ? 'ok' : gap != null ? 'alarm' : 'default'}
-          />
-          <MetricRow
-            label="Próxima dose estimada:"
-            value={
-              inBand || estimatedDoseMl == null || estimatedDoseMl <= 0
-                ? 'Sem dose'
-                : `${formatMl(estimatedDoseMl, 2)} ml · ${directionLabel}`
-            }
-            variant="preview"
-          />
-          {cycleRows}
-          <MetricRow
-            label="Última dose:"
-            value={
-              lastDoseMl != null
-                ? `${formatMl(lastDoseMl, 2)} ml${lastDoseAt ? ` · ${formatAgoPt(lastDoseAt)}` : ''}`
-                : '-- ml'
-            }
-          />
-          <MetricRow
-            label="Próxima verificação:"
-            value={
-              autoEnabled && showNextCheck && nextCheckInSec > 0
-                ? formatCountdown(nextCheckInSec)
-                : autoEnabled
-                  ? '—'
-                  : 'Auto pH desligado'
-            }
-          />
-        </div>
-        {calibFooter}
-      </InstrumentCard>
-    );
+  const ajusteAgora = (
+    <InstrumentCard accent="ph" title="Ajuste agora" tinted>
+      <div className="space-y-2.5 text-base">
+        <MetricRow
+          label="Distância do alvo:"
+          value={gapLabel}
+          variant={inBand ? 'ok' : gap != null ? 'alarm' : 'default'}
+        />
+        <MetricRow
+          label="Próxima dose estimada:"
+          value={
+            inBand || estimatedDoseMl == null || estimatedDoseMl <= 0
+              ? 'Sem dose'
+              : `${formatMl(estimatedDoseMl, 2)} ml · ${directionLabel}`
+          }
+          variant="preview"
+        />
+        {cycleRows}
+        <MetricRow
+          label="Última dose:"
+          value={
+            lastDoseMl != null
+              ? `${formatMl(lastDoseMl, 2)} ml${lastDoseAt ? ` · ${formatAgoPt(lastDoseAt)}` : ''}`
+              : '-- ml'
+          }
+        />
+        <MetricRow
+          label="Próxima verificação:"
+          value={
+            autoEnabled && showNextCheck && nextCheckInSec > 0
+              ? formatCountdown(nextCheckInSec)
+              : autoEnabled
+                ? '—'
+                : 'Auto pH desligado'
+          }
+        />
+      </div>
+      {!consumo24h ? calibFooter : null}
+    </InstrumentCard>
+  );
+
+  if (!consumo24h) {
+    return ajusteAgora;
   }
 
   const reading = interpretPhDelta(
@@ -405,7 +416,7 @@ export function PhGrowerSummaryCard({
           ? 'estável'
           : '';
 
-  return (
+  const resumo24h = (
     <InstrumentCard accent="ph" title="Resumo 24 h" tinted ariaLive="polite">
       {loading && !data ? (
         <p className="text-sm text-dark-textSecondary">Carregando consumo…</p>
@@ -459,5 +470,12 @@ export function PhGrowerSummaryCard({
       )}
       {calibFooter}
     </InstrumentCard>
+  );
+
+  return (
+    <div className="space-y-4">
+      {ajusteAgora}
+      {resumo24h}
+    </div>
   );
 }
