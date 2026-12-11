@@ -10,6 +10,7 @@ import { HW_TEXT } from '@/lib/design-tokens';
 import {
   formatAgoPt,
   formatMl,
+  formatSignedDeltaDisplay,
   interpretEcDelta,
   interpretPhDelta,
   type GrowerTrend,
@@ -176,15 +177,7 @@ export function EcGrowerSummaryCard({
     tolerance,
     Boolean(data?.hasFullWindow)
   );
-  const absDelta = reading.delta != null ? Math.abs(reading.delta) : null;
-  const verb =
-    reading.trend === 'down'
-      ? 'caiu'
-      : reading.trend === 'up'
-        ? 'subiu'
-        : reading.trend === 'stable'
-          ? 'estável'
-          : '';
+  const deltaLabel = formatSignedDeltaDisplay(reading, 0, 'µS');
 
   const resumo24h = (
     <InstrumentCard accent="ec" title="Resumo 24 h" tinted ariaLive="polite">
@@ -198,21 +191,17 @@ export function EcGrowerSummaryCard({
               <p className={`text-xl font-semibold tabular-nums ${HW_TEXT.ec}`}>
                 {ecNow != null ? `${formatSensorValue(ecNow, 0)} µS` : '--'}
               </p>
-              {data?.thenValue != null && (
+              {data?.hasFullWindow && data.thenValue != null && (
                 <p className="mt-0.5 text-xs text-dark-textSecondary">
                   Há ~24 h: {formatSensorValue(data.thenValue, 0)} µS
                 </p>
               )}
             </div>
             <div className="text-right">
-              <div className="flex items-center justify-end gap-1">
+              <div className="flex items-center justify-end gap-1.5">
                 <TrendGlyph trend={reading.trend} />
                 <span className={`text-lg font-semibold tabular-nums ${trendClass(reading.trend)}`}>
-                  {absDelta != null && verb && verb !== 'estável'
-                    ? `${verb} ${formatSensorValue(absDelta, 0)} µS`
-                    : reading.trend === 'stable'
-                      ? 'estável'
-                      : '—'}
+                  {deltaLabel}
                 </span>
               </div>
               <p className="mt-1 max-w-[14rem] text-xs text-dark-textSecondary">{reading.label}</p>
@@ -406,15 +395,7 @@ export function PhGrowerSummaryCard({
     tolerance,
     Boolean(data?.hasFullWindow)
   );
-  const absDelta = reading.delta != null ? Math.abs(reading.delta) : null;
-  const verb =
-    reading.trend === 'down'
-      ? 'desceu'
-      : reading.trend === 'up'
-        ? 'subiu'
-        : reading.trend === 'stable'
-          ? 'estável'
-          : '';
+  const deltaLabel = formatSignedDeltaDisplay(reading, 2);
 
   const resumo24h = (
     <InstrumentCard accent="ph" title="Resumo 24 h" tinted ariaLive="polite">
@@ -428,21 +409,17 @@ export function PhGrowerSummaryCard({
               <p className={`text-xl font-semibold tabular-nums ${HW_TEXT.ph}`}>
                 {phNow != null ? formatSensorValue(phNow, 2) : '--'}
               </p>
-              {data?.thenValue != null && (
+              {data?.hasFullWindow && data.thenValue != null && (
                 <p className="mt-0.5 text-xs text-dark-textSecondary">
                   Há ~24 h: {formatSensorValue(data.thenValue, 2)}
                 </p>
               )}
             </div>
             <div className="text-right">
-              <div className="flex items-center justify-end gap-1">
+              <div className="flex items-center justify-end gap-1.5">
                 <TrendGlyph trend={reading.trend} />
                 <span className={`text-lg font-semibold tabular-nums ${trendClass(reading.trend)}`}>
-                  {absDelta != null && verb && verb !== 'estável'
-                    ? `${verb} ${formatSensorValue(absDelta, 2)}`
-                    : reading.trend === 'stable'
-                      ? 'estável'
-                      : '—'}
+                  {deltaLabel}
                 </span>
               </div>
               <p className="mt-1 max-w-[14rem] text-xs text-dark-textSecondary">{reading.label}</p>

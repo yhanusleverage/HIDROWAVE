@@ -82,6 +82,9 @@ export function interpretEcDelta(
     return { trend: 'waiting', delta: null, label: 'Aguardando histórico de 24 h' };
   }
   const delta = now - then;
+  if (!Number.isFinite(delta)) {
+    return { trend: 'waiting', delta: null, label: 'Aguardando histórico de 24 h' };
+  }
   const band = Number.isFinite(tolerance) ? Math.max(0, tolerance) : 0;
   if (Math.abs(delta) <= band) {
     return { trend: 'stable', delta, label: 'Estável (dentro da tolerância)' };
@@ -102,6 +105,9 @@ export function interpretPhDelta(
     return { trend: 'waiting', delta: null, label: 'Aguardando histórico de 24 h' };
   }
   const delta = now - then;
+  if (!Number.isFinite(delta)) {
+    return { trend: 'waiting', delta: null, label: 'Aguardando histórico de 24 h' };
+  }
   const band = Number.isFinite(tolerance) ? Math.max(0, tolerance) : 0;
   if (Math.abs(delta) <= band) {
     return { trend: 'stable', delta, label: 'Estável (dentro da tolerância)' };
@@ -110,6 +116,30 @@ export function interpretPhDelta(
     return { trend: 'up', delta, label: 'pH subiu — correção Down' };
   }
   return { trend: 'down', delta, label: 'pH desceu — correção Up' };
+}
+
+/**
+ * Display: (-) 120µS / (+) 120µS (o pH sin unidad).
+ * Estável / waiting → texto fijo, sin inventar magnitud.
+ */
+export function formatSignedDeltaDisplay(
+  reading: GrowerDelta,
+  digits: number,
+  unit = ''
+): string {
+  if (reading.trend === 'waiting' || reading.delta == null || !Number.isFinite(reading.delta)) {
+    return '—';
+  }
+  if (reading.trend === 'stable') {
+    return 'estável';
+  }
+  const mag = Math.abs(reading.delta).toLocaleString('pt-BR', {
+    minimumFractionDigits: digits,
+    maximumFractionDigits: digits,
+  });
+  const sign = reading.delta < 0 ? '-' : '+';
+  const suffix = unit ? ` ${unit}` : '';
+  return `(${sign}) ${mag}${suffix}`;
 }
 
 async function fetchDeviceRows(
@@ -138,7 +168,8 @@ async function fetchDeviceRows(
 
 function seriesStats(
   rows: Record<string, unknown>[],
-  valueKey: string
+  valueKey: string,
+  nowMs: number = Date.now()
 ): {
   thenValue: number | null;
   minValue: number | null;
@@ -163,8 +194,15 @@ function seriesStats(
   }
   const first = points[0];
   const last = points[points.length - 1];
+  /** Valor ~24 h atrás: último punto con t ≤ now−24h; si no hay, el más antiguo. */
+  const targetT = nowMs - GROWER_24H_MS;
+  let thenValue = first.v;
+  for (const p of points) {
+    if (p.t <= targetT) thenValue = p.v;
+    else break;
+  }
   return {
-    thenValue: first.v,
+    thenValue,
     minValue: min,
     maxValue: max,
     historyMs: Math.max(0, last.t - first.t),
