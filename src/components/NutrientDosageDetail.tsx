@@ -1,11 +1,12 @@
 'use client';
 
 /**
- * Capa designer — detalhe por nutriente da última secuencia (fora do bloco Status do Controle).
- * Cor: índice automático; clique no nome abre paleta (override em localStorage por device).
+ * Capa designer — detalhe por nutriente da última secuencia.
+ * Cor: índice automático; clique no nome abre paleta (hex + localStorage).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '@/lib/supabase';
 import { subscribeNutrientDosageInserts } from '@/lib/realtime/nutrient-dosages';
 import {
@@ -30,6 +31,8 @@ interface NutrientDosageDetailProps {
   sequenceId: string | null;
   enabled?: boolean;
 }
+
+type PaletteAnchor = { top: number; left: number; bottom?: number; openUp: boolean };
 
 function formatPct(value: number): string {
   return value.toLocaleString('pt-BR', {
@@ -56,7 +59,6 @@ function buildCompositionAriaLabel(
   return `Composição da dosagem: ${parts.join('; ')}; total ${formatMl(totalMl)} mililitros`;
 }
 
-/** Agrupa filas duplicadas (mesmo nutriente + relé) — evita 50%+50% do mesmo item. */
 function aggregateNutrientRows(rows: NutrientDosageRow[]): NutrientDosageRow[] {
   const map = new Map<string, NutrientDosageRow>();
 
@@ -83,6 +85,9 @@ function aggregateNutrientRows(rows: NutrientDosageRow[]): NutrientDosageRow[] {
   return Array.from(map.values());
 }
 
+const PALETTE_W = 208;
+const PALETTE_H = 168;
+
 export function NutrientDosageDetail({
   deviceId,
   sequenceId,
@@ -94,21 +99,69 @@ export function NutrientDosageDetail({
     Record<string, NutrientSegmentColorId>
   >({});
   const [paletteKey, setPaletteKey] = useState<string | null>(null);
+  const [paletteAnchor, setPaletteAnchor] = useState<PaletteAnchor | null>(null);
+  const [portalReady, setPortalReady] = useState(false);
   const paletteRef = useRef<HTMLDivElement | null>(null);
+  const triggerRefs = useRef<Map<string, HTMLButtonElement>>(new Map());
   const sequenceIdRef = useRef(sequenceId);
   sequenceIdRef.current = sequenceId;
 
   useEffect(() => {
+    setPortalReady(true);
+  }, []);
+
+  useEffect(() => {
     setColorOverrides(loadNutrientColorOverrides(deviceId));
     setPaletteKey(null);
+    setPaletteAnchor(null);
   }, [deviceId]);
+
+  const placePalette = useCallback((mapKey: string) => {
+    const btn = triggerRefs.current.get(mapKey);
+    if (!btn || typeof window === 'undefined') {
+      setPaletteAnchor(null);
+      return;
+    }
+    const rect = btn.getBoundingClientRect();
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < PALETTE_H + 12;
+    let left = rect.left;
+    left = Math.max(8, Math.min(left, window.innerWidth - PALETTE_W - 8));
+    if (openUp) {
+      setPaletteAnchor({
+        top: 0,
+        left,
+        openUp: true,
+        bottom: window.innerHeight - rect.top + 8,
+      });
+    } else {
+      setPaletteAnchor({ top: rect.bottom + 8, left, openUp: false });
+    }
+  }, []);
+
+  useLayoutEffect(() => {
+    if (!paletteKey) {
+      setPaletteAnchor(null);
+      return;
+    }
+    placePalette(paletteKey);
+    const onResize = () => placePalette(paletteKey);
+    window.addEventListener('resize', onResize);
+    window.addEventListener('scroll', onResize, true);
+    return () => {
+      window.removeEventListener('resize', onResize);
+      window.removeEventListener('scroll', onResize, true);
+    };
+  }, [paletteKey, placePalette]);
 
   useEffect(() => {
     if (!paletteKey) return;
     const onDoc = (e: MouseEvent) => {
-      if (paletteRef.current && !paletteRef.current.contains(e.target as Node)) {
-        setPaletteKey(null);
-      }
+      const t = e.target as Node;
+      if (paletteRef.current?.contains(t)) return;
+      const trigger = triggerRefs.current.get(paletteKey);
+      if (trigger?.contains(t)) return;
+      setPaletteKey(null);
     };
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setPaletteKey(null);
@@ -200,12 +253,68 @@ export function NutrientDosageDetail({
   );
 
   const nutrientCount = composition.length;
+  const openItem = composition.find((c) => c.mapKey === paletteKey);
+
+  const palettePortal =
+    portalReady &&
+    paletteKey &&
+    paletteAnchor &&
+    openItem &&
+    createPortal(
+      <div
+        ref={paletteRef}
+        role="dialog"
+        aria-label={`Cor de ${openItem.name}`}
+        className="fixed z-[80] w-52 rounded-lg border border-dark-border bg-dark-card p-2.5 shadow-2xl"
+        style={{
+          left: paletteAnchor.left,
+          width: PALETTE_W,
+          ...(paletteAnchor.openUp
+            ? { bottom: paletteAnchor.bottom, top: 'auto' }
+            : { top: paletteAnchor.top }),
+        }}
+      >
+        <p className="text-[10px] uppercase tracking-wide text-dark-textSecondary mb-2">
+          Cor na composição
+        </p>
+        <div className="grid grid-cols-4 gap-1.5">
+          {NUTRIENT_SEGMENT_PALETTE.map((swatch) => {
+            const selected = colorOverrides[paletteKey] === swatch.id;
+            return (
+              <button
+                key={swatch.id}
+                type="button"
+                onClick={() => setOverride(paletteKey, swatch.id)}
+                className={`h-8 rounded-md border-2 transition-transform hover:scale-105 focus:outline-none focus-visible:ring-1 focus-visible:ring-aqua-400 ${
+                  selected ? 'border-white scale-105' : 'border-white/20'
+                }`}
+                style={{ backgroundColor: swatch.hex }}
+                title={swatch.id}
+                aria-label={swatch.id}
+                aria-pressed={selected}
+              />
+            );
+          })}
+        </div>
+        <button
+          type="button"
+          onClick={() => setOverride(paletteKey, null)}
+          className="mt-2 w-full text-[11px] py-1.5 rounded-md border border-dark-border bg-dark-surface text-dark-textSecondary hover:text-dark-text hover:border-aqua-500/40"
+        >
+          Automático (por ordem)
+        </button>
+      </div>,
+      document.body
+    );
 
   return (
     <div className="mt-3 border border-dark-border border-t-2 border-t-emerald-500 rounded-lg overflow-hidden">
       <button
         type="button"
-        onClick={() => setExpanded((v) => !v)}
+        onClick={() => {
+          setPaletteKey(null);
+          setExpanded((v) => !v);
+        }}
         className="w-full flex items-center justify-between px-4 py-2.5 bg-dark-surface hover:bg-dark-surface/80 text-left"
       >
         <span className="text-sm font-medium text-dark-text">
@@ -241,7 +350,6 @@ export function NutrientDosageDetail({
             </p>
           )}
 
-          {/* Barra empilhada 100% */}
           <div
             role="img"
             aria-label={ariaLabel}
@@ -250,14 +358,16 @@ export function NutrientDosageDetail({
             {composition.map(({ pct, name, ml, colors, idx }) => (
               <div
                 key={`seg-${idx}`}
-                className={`${colors.bar} h-full transition-all min-w-0`}
-                style={{ width: `${Math.max(pct, pct > 0 ? 0.5 : 0)}%` }}
+                className="h-full transition-all min-w-0"
+                style={{
+                  width: `${Math.max(pct, pct > 0 ? 0.5 : 0)}%`,
+                  backgroundColor: colors.hex,
+                }}
                 title={`${name} — ${formatPct(pct)}% (${formatMl(ml)} ml)`}
               />
             ))}
           </div>
 
-          {/* Legenda — omitida se nutriente único */}
           {!singleNutrient && (
             <div className="flex flex-wrap gap-x-4 gap-y-1.5">
               {composition.map(({ name, pct, colors, idx }) => (
@@ -266,7 +376,8 @@ export function NutrientDosageDetail({
                   className="flex items-center gap-1.5 text-xs text-dark-textSecondary"
                 >
                   <span
-                    className={`inline-block w-2.5 h-2.5 rounded-sm shrink-0 ${colors.legend}`}
+                    className="inline-block w-2.5 h-2.5 rounded-sm shrink-0"
+                    style={{ backgroundColor: colors.hex }}
                     aria-hidden
                   />
                   <span className="text-dark-text">{name}</span>
@@ -287,74 +398,36 @@ export function NutrientDosageDetail({
               return (
                 <li
                   key={`${row.nutrient_name}-${row.relay_number}-${idx}`}
-                  className="py-2.5 space-y-1.5 relative"
+                  className="py-2.5 space-y-1.5"
                 >
                   <div className="flex items-center justify-between gap-2 text-sm">
-                    <div className="relative shrink-0">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setPaletteKey((k) => (k === mapKey ? null : mapKey));
-                        }}
-                        className="text-dark-text text-left rounded-md px-1 -mx-1 hover:bg-dark-surface/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-aqua-500"
-                        title="Escolher cor da composição"
-                        aria-haspopup="dialog"
-                        aria-expanded={open}
-                      >
-                        {name}
-                        <span className="text-dark-textSecondary ml-2">
-                          R{row.relay_number + 1}
-                        </span>
-                        {hasOverride && (
-                          <span
-                            className={`ml-1.5 inline-block w-2 h-2 rounded-full align-middle ${colors.legend}`}
-                            aria-hidden
-                          />
-                        )}
-                      </button>
-
-                      {open && (
-                        <div
-                          ref={paletteRef}
-                          role="dialog"
-                          aria-label={`Cor de ${name}`}
-                          className="absolute left-0 top-full z-30 mt-1.5 w-52 rounded-lg border border-dark-border bg-dark-card p-2.5 shadow-xl"
-                        >
-                          <p className="text-[10px] uppercase tracking-wide text-dark-textSecondary mb-2">
-                            Cor na composição
-                          </p>
-                          <div className="grid grid-cols-4 gap-1.5">
-                            {NUTRIENT_SEGMENT_PALETTE.map((swatch) => {
-                              const selected = colorOverrides[mapKey] === swatch.id;
-                              return (
-                                <button
-                                  key={swatch.id}
-                                  type="button"
-                                  onClick={() => setOverride(mapKey, swatch.id)}
-                                  className={`h-8 rounded-md border-2 transition-transform hover:scale-105 focus:outline-none focus-visible:ring-1 focus-visible:ring-aqua-400 ${
-                                    selected
-                                      ? 'border-white scale-105'
-                                      : 'border-transparent'
-                                  }`}
-                                  style={{ backgroundColor: swatch.swatch }}
-                                  title={swatch.id}
-                                  aria-label={swatch.id}
-                                  aria-pressed={selected}
-                                />
-                              );
-                            })}
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => setOverride(mapKey, null)}
-                            className="mt-2 w-full text-[11px] py-1.5 rounded-md border border-dark-border bg-dark-surface text-dark-textSecondary hover:text-dark-text hover:border-aqua-500/40"
-                          >
-                            Automático (por ordem)
-                          </button>
-                        </div>
+                    <button
+                      type="button"
+                      ref={(el) => {
+                        if (el) triggerRefs.current.set(mapKey, el);
+                        else triggerRefs.current.delete(mapKey);
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setPaletteKey((k) => (k === mapKey ? null : mapKey));
+                      }}
+                      className="text-dark-text text-left rounded-md px-1 -mx-1 hover:bg-dark-surface/80 focus:outline-none focus-visible:ring-1 focus-visible:ring-aqua-500 shrink-0"
+                      title="Escolher cor da composição"
+                      aria-haspopup="dialog"
+                      aria-expanded={open}
+                    >
+                      {name}
+                      <span className="text-dark-textSecondary ml-2">
+                        R{row.relay_number + 1}
+                      </span>
+                      {hasOverride && (
+                        <span
+                          className="ml-1.5 inline-block w-2 h-2 rounded-full align-middle"
+                          style={{ backgroundColor: colors.hex }}
+                          aria-hidden
+                        />
                       )}
-                    </div>
+                    </button>
                     <div className="flex items-center gap-2 shrink-0">
                       <span className="text-xs font-mono tabular-nums px-1.5 py-0.5 rounded bg-dark-surface border border-dark-border text-aqua-400">
                         {formatPct(pct)}%
@@ -376,8 +449,11 @@ export function NutrientDosageDetail({
                     aria-hidden
                   >
                     <div
-                      className={`h-full rounded-full ${colors.bar}`}
-                      style={{ width: `${Math.max(pct, pct > 0 ? 2 : 0)}%` }}
+                      className="h-full rounded-full"
+                      style={{
+                        width: `${Math.max(pct, pct > 0 ? 2 : 0)}%`,
+                        backgroundColor: colors.hex,
+                      }}
                     />
                   </div>
                 </li>
@@ -386,6 +462,8 @@ export function NutrientDosageDetail({
           </ul>
         </div>
       )}
+
+      {palettePortal}
     </div>
   );
 }

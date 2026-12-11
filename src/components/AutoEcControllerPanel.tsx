@@ -2108,6 +2108,50 @@ export default function AutoEcControllerPanel({ deviceId, espnowSlaves }: AutoEc
                               </small>
                             </div>
                           </div>
+
+                            {/* Agressividade / Consumo — logo abaixo dos parâmetros hidropônicos */}
+                            <div className="mt-2 mb-2 rounded-xl border border-aqua-500/25 bg-gradient-to-br from-aqua-500/10 via-dark-surface/40 to-transparent p-4 sm:p-5">
+                              <p className="text-sm font-semibold text-dark-text mb-1">
+                                {ec.aggressiveness24h}
+                              </p>
+                              <p className="text-[11px] text-dark-textSecondary mb-4 max-w-2xl">
+                                Ajuste fino do laço Auto EC junto aos setpoints — não altera o intervalo de verificação.
+                              </p>
+                              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6 items-start">
+                                <div className="space-y-2">
+                                  <label className="block text-sm text-dark-textSecondary">
+                                    {ec.aggressivenessEc.replace(
+                                      '{pct}',
+                                      String(Math.round(aggressiveness * 100))
+                                    )}
+                                  </label>
+                                  <input
+                                    type="range"
+                                    min={5}
+                                    max={100}
+                                    step={10}
+                                    value={Math.round(aggressiveness * 100)}
+                                    disabled={ecControllerLocked}
+                                    onChange={(e) => {
+                                      const pct = parseInt(e.target.value, 10) || 50;
+                                      setAggressiveness(Math.min(1, Math.max(0.05, pct / 100)));
+                                    }}
+                                    className="w-full accent-aqua-500 disabled:opacity-50"
+                                  />
+                                  <span className="text-xs text-dark-textSecondary block">
+                                    Tope de passo do Auto EC (5–100 %). Não substitui Kp.
+                                  </span>
+                                </div>
+                                <HwSwitch
+                                  checked={consumo24h}
+                                  disabled={ecControllerLocked}
+                                  accent="aqua"
+                                  title="Consumo EC 24 h"
+                                  hint="Liga o diário de 24 h no resumo (seta de EC e ml dosados). Também é a camada do firmware. Default OFF. Não muda o intervalo."
+                                  onChange={setConsumo24h}
+                                />
+                              </div>
+                            </div>
                           </div>
           
                           {/* Parâmetros de ciclo */}
@@ -2239,46 +2283,6 @@ export default function AutoEcControllerPanel({ deviceId, espnowSlaves }: AutoEc
                               autoEnabled={autoEnabled}
                             />
                           )}
-
-                          <div className="mb-4 rounded-lg border border-aqua-500/30 bg-aqua-500/5 p-4">
-                            <p className="text-sm font-medium text-dark-text mb-3">
-                              {ec.aggressiveness24h}
-                            </p>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                              <div>
-                                <label className="block text-sm text-dark-textSecondary mb-1">
-                                  {ec.aggressivenessEc.replace(
-                                    '{pct}',
-                                    String(Math.round(aggressiveness * 100))
-                                  )}
-                                </label>
-                                <input
-                                  type="range"
-                                  min={5}
-                                  max={100}
-                                  step={10}
-                                  value={Math.round(aggressiveness * 100)}
-                                  disabled={ecControllerLocked}
-                                  onChange={(e) => {
-                                    const pct = parseInt(e.target.value, 10) || 50;
-                                    setAggressiveness(Math.min(1, Math.max(0.05, pct / 100)));
-                                  }}
-                                  className="w-full accent-aqua-500 disabled:opacity-50"
-                                />
-                                <span className="text-xs text-dark-textSecondary">
-                                  Tope de passo do Auto EC (5–100 %). Não substitui Kp.
-                                </span>
-                              </div>
-                              <HwSwitch
-                                checked={consumo24h}
-                                disabled={ecControllerLocked}
-                                accent="aqua"
-                                title="Consumo EC 24 h"
-                                hint="Liga o diário de 24 h no resumo (seta de EC e ml dosados). Também é a camada do firmware. Default OFF. Não muda o intervalo."
-                                onChange={setConsumo24h}
-                              />
-                            </div>
-                          </div>
                           
                           {/* Botões de Controle */}
                           <div className="flex flex-wrap gap-3 mb-4">
