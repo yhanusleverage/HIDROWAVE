@@ -16,6 +16,7 @@
 | UI | [AUTO_EC_UI_SESSION_HANDOFF.md](AUTO_EC_UI_SESSION_HANDOFF.md) | Abas `/automacao` — sessão Auto EC P2 | — | **Cerrado** 10/07 |
 | Transport | [AUTO_EC_PH_CONFIG_TRANSPORT_HANDOFF.md](AUTO_EC_PH_CONFIG_TRANSPORT_HANDOFF.md) | Config Auto EC/pH MQTT retained; GET fallback | Fase B MQTT | **Código 27/08** — [ACL+mapa](../../../../ESP-HIDROWAVE-main/docs/mqtt/ACL_MAPA_FUNCIONALIDADES_27AGO2026.md) |
 | F0 | [HMI_WEB_PARITY_F0.md](../HMI_WEB_PARITY_F0.md) | Contrato paridad HMI ↔ web ↔ Master (Tanque, enable=armed, F1–F5) | — | **Congelado** 12/08 |
+| — | [DILUCION_AUTO_COMPONENTE.md](../../engineering/DILUCION_AUTO_COMPONENTE.md) | Dilución automática independiente de Auto EC; espejo HMI/web; puerta de circulación | Bancada 11/12 | **En firmware** reboot 176 |
 | — | [HANDOFF_DEV_RELAX_SENSORS_17JUN2026.md](../../HANDOFF_DEV_RELAX_SENSORS_17JUN2026.md) | Banco dev + hydro Realtime | V3+V4+hydro | **Cerrado** 17/06 |
 
 ```mermaid

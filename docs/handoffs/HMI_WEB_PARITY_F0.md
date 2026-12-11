@@ -337,4 +337,12 @@ Detalle Master←Display: [`IMPLEMENTACAO_REAL_MASTERLINK_ESPHIDROWAVE.md`](../.
 
 ## 12. Prompt al retomar
 
-> Continúa desde `HIDROWAVE-main/docs/handoffs/HMI_WEB_PARITY_F0.md`. F0 congelado. Agresividad EC + Consumo 24 h: mismo GET `ec_config_view` / `ph_config_view` que `auto_enabled` (script `ADD_EC_PH_AGGRESSIVENESS_CONSUMO_24H.sql`). Siguiente: (1) Base dose HMI+UART (3) volume>0 + 4º card. No abrir Rules. DoD = efecto Master real. Batch|Recirc gated hasta firmware.
+> Continúa desde `HIDROWAVE-main/docs/handoffs/HMI_WEB_PARITY_F0.md`. F0 congelado. Agresividad EC + Consumo 24 h: mismo GET `ec_config_view` / `ph_config_view` que `auto_enabled` (script `ADD_EC_PH_AGGRESSIVENESS_CONSUMO_24H.sql`). Siguiente: (1) Base dose HMI+UART (3) volume>0 + 4º card. No abrir Rules. DoD = efecto Master real. Batch|Recirc gated hasta firmware. Dilución automática: [DILUCION_AUTO_COMPONENTE.md](../engineering/DILUCION_AUTO_COMPONENTE.md) (11/12/2026).
+
+---
+
+## 13. Anexo — dilución automática (11 dic 2026)
+
+F0 sigue congelado. Este anexo no reabre Tanque ni Rules.
+
+`dilAuto` / `dilution_auto_enabled` es un interruptor distinto de `autoEc`. Apagarlo en el HMI a mitad de ciclo aborta drenaje y llenado, publica `hmi_loop dil=0` y el Master no abre otro ciclo en el chequeo siguiente. El contrato, la numeración de relés, la puerta de circulación y los huecos que siguen abiertos están en [DILUCION_AUTO_COMPONENTE.md](../engineering/DILUCION_AUTO_COMPONENTE.md).

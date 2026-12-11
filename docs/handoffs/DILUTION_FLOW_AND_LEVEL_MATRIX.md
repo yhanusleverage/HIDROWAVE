@@ -18,7 +18,7 @@
 - UI: Automação + Dashboard Auto EC (`progress / target L`).
 
 **Reposición (`diluting_filling`):**
-- Criterio de fin: **nivel alto** (L1 / `isTankHighCapacitive`).
+- Criterio de fin: **nivel alto** = L4 mojado (`isTankHighCapacitive`, sensor 4). Corrección 11/12/2026: el texto de julio decía L1; el firmware vigente usa L4. Ver [DILUCION_AUTO_COMPONENTE.md](../engineering/DILUCION_AUTO_COMPONENTE.md).
 - **No** cierra por tiempo ni por YFB5 1:1.
 - Bancada con `HIDRO_SIMULATE_WATER_LEVELS=1`: tras `DILUTION_FILL_SIM_HIGH_MS` (5 s) simula HIGH para E2E.
 - Sin stall de “no flow” en dreno (válvula → flujo es secuencia).

@@ -12,6 +12,8 @@ Copia de producto. Firmware: [`ESP-HIDROWAVE-main/docs/engineering/EQUACOES_AUTO
 
 `V_dreno = V · (1 − SP / EC)`
 
+Solo corre con `dilution_auto_enabled` encendido. Contrato: [DILUCION_AUTO_COMPONENTE.md](DILUCION_AUTO_COMPONENTE.md).
+
 ## pH (firmware)
 
 Puerta: `|pH − SP| ≤ ph_tolerance` → idle. Sin max_*.

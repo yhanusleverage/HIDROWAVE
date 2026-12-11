@@ -19,6 +19,7 @@
 | — | [Simple vs Full recharge / historial](PROCEDURE_SIMPLE_VS_FULL_RECHARGE.md) | historial | Contrato Complete/Aborted |
 | — | [Procedure FSM v2 cutover](PROCEDURE_FSM_V2.md) | procedure-fsm | Fase 0 modelado (Armed/Start/chain) |
 | — | [HMI ↔ Web paridad F0](../handoffs/HMI_WEB_PARITY_F0.md) | `hmi-web-parity` | Congelado 12/08/2026 |
+| — | [Dilución automática](DILUCION_AUTO_COMPONENTE.md) | lazo | Componente 11/12/2026 — interruptor propio de Auto EC |
 
 Plantilla de medición: [`p-baseline-log.csv`](p-baseline-log.csv)
 
