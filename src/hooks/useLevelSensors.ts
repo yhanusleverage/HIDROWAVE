@@ -30,7 +30,7 @@ export interface LevelSensorsState {
   isLoading: boolean;
 }
 
-/** Backup REST corto: Realtime debe ganar; esto cura si el canal se atrasa. */
+/** Solo corre mientras Realtime no está SUBSCRIBED / falló. */
 const FALLBACK_MS = 2_000;
 
 const EMPTY: LevelSensorsState = {
@@ -92,6 +92,7 @@ function parseRow(row: LevelSensorRow | Record<string, unknown> | null): LevelSe
 export function useLevelSensors(deviceId: string, enabled = true): LevelSensorsState {
   const [state, setState] = useState<LevelSensorsState>(EMPTY);
   const initialLoadDone = useRef(false);
+  const realtimeOkRef = useRef(false);
 
   const refresh = useCallback(
     async (opts?: { showLoading?: boolean }) => {
@@ -125,6 +126,7 @@ export function useLevelSensors(deviceId: string, enabled = true): LevelSensorsS
   useEffect(() => {
     setState(EMPTY);
     initialLoadDone.current = false;
+    realtimeOkRef.current = false;
   }, [deviceId]);
 
   useEffect(() => {
@@ -133,28 +135,50 @@ export function useLevelSensors(deviceId: string, enabled = true): LevelSensorsS
 
     void refresh({ showLoading: true });
 
+    let clearFallback: (() => void) | null = null;
+
+    const stopFallback = () => {
+      clearFallback?.();
+      clearFallback = null;
+    };
+
+    const startFallback = () => {
+      if (clearFallback) return;
+      clearFallback = setVisibleInterval(() => {
+        void refresh();
+      }, FALLBACK_MS);
+    };
+
+    // Hasta SUBSCRIBED (o tras error) el poll REST está activo.
+    startFallback();
+
     const unsubscribe = subscribeLevelSensorUpdates(
       id,
       (row) => {
         setState(parseRow(row));
       },
-      () => {
-        void refresh();
+      (status) => {
+        if (status === 'SUBSCRIBED') {
+          realtimeOkRef.current = true;
+          stopFallback();
+          void refresh();
+          return;
+        }
+        realtimeOkRef.current = false;
+        startFallback();
       }
     );
 
-    const clearInterval = setVisibleInterval(() => {
-      void refresh();
-    }, FALLBACK_MS);
-
     const onVisible = () => {
-      if (!document.hidden) void refresh();
+      if (document.hidden) return;
+      // Un sync al volver solo si Realtime no está vivo.
+      if (!realtimeOkRef.current) void refresh();
     };
     document.addEventListener('visibilitychange', onVisible);
 
     return () => {
       unsubscribe();
-      clearInterval();
+      stopFallback();
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [deviceId, enabled, refresh]);

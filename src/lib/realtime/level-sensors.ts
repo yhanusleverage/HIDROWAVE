@@ -1,5 +1,8 @@
-import { supabase } from '@/lib/supabase';
-import { addSharedChannelListener, createRealtimeChannel } from '@/lib/realtime/channel';
+import {
+  addSharedChannelListener,
+  createRealtimeChannel,
+  type RealtimeChannelStatus,
+} from '@/lib/realtime/channel';
 
 export type LevelSensorRow = {
   level_1?: boolean | null;
@@ -17,22 +20,44 @@ export type LevelSensorRow = {
 };
 
 type LevelSensorListener = (row: LevelSensorRow) => void;
+type StatusListener = (status: RealtimeChannelStatus) => void;
+
+const statusListenersByChannel = new Map<string, Set<StatusListener>>();
+const lastStatusByChannel = new Map<string, RealtimeChannelStatus>();
+
+function notifyStatus(channelName: string, status: RealtimeChannelStatus) {
+  lastStatusByChannel.set(channelName, status);
+  statusListenersByChannel.get(channelName)?.forEach((cb) => cb(status));
+}
 
 /**
  * Realtime device_status (L1–L4 + water_level).
- * onSubscribed: pedí un REST refresh — el primer evento puede llegar tarde o vacío.
+ * onStatus: SUBSCRIBED → apagar poll REST; ERROR/TIMEOUT/CLOSED → encenderlo.
  */
 export function subscribeLevelSensorUpdates(
   deviceId: string,
   onUpdate: LevelSensorListener,
-  onSubscribed?: () => void
+  onStatus?: StatusListener
 ): () => void {
   if (!deviceId?.trim()) return () => {};
 
   const id = deviceId.trim();
   const channelName = `level-sensors-${id}`;
 
-  return addSharedChannelListener(channelName, onUpdate, (listeners) =>
+  let statusSet = statusListenersByChannel.get(channelName);
+  if (!statusSet) {
+    statusSet = new Set();
+    statusListenersByChannel.set(channelName, statusSet);
+  }
+  if (onStatus) {
+    statusSet.add(onStatus);
+    const prev = lastStatusByChannel.get(channelName);
+    if (prev === 'SUBSCRIBED') {
+      onStatus('SUBSCRIBED');
+    }
+  }
+
+  const unsubChannel = addSharedChannelListener(channelName, onUpdate, (listeners) =>
     createRealtimeChannel(channelName)
       .on(
         'postgres_changes',
@@ -51,11 +76,26 @@ export function subscribeLevelSensorUpdates(
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           console.log('[Realtime] level-sensors SUBSCRIBED —', id);
-          onSubscribed?.();
+          notifyStatus(channelName, 'SUBSCRIBED');
+          return;
         }
-        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        if (
+          status === 'CHANNEL_ERROR' ||
+          status === 'TIMED_OUT' ||
+          status === 'CLOSED'
+        ) {
           console.warn('[Realtime] level-sensors', status);
+          notifyStatus(channelName, status);
         }
       })
   );
+
+  return () => {
+    if (onStatus) statusSet!.delete(onStatus);
+    if (statusSet!.size === 0) {
+      statusListenersByChannel.delete(channelName);
+      lastStatusByChannel.delete(channelName);
+    }
+    unsubChannel();
+  };
 }
