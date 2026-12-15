@@ -28,6 +28,9 @@ export function buildCircConfigMqttPayload(
       enabled: false,
       slave_mac: '',
       relay_index: -1,
+      /** Master ignora clear soft/retained sin force (protege tipagem tras reboot). */
+      force: true,
+      op: 'clear',
     };
   }
   return {

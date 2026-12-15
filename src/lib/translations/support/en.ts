@@ -1,11 +1,17 @@
 import type { DocsPageContent, DocsNavTree } from '../docs/types';
 import type { SupportPageSlug } from '../docs/types';
+import { operacaoEn } from './operacao-en';
 
 export const supportNavEn: DocsNavTree = {
   sectionTitle: 'Support',
   hubHref: '/support',
   hubLabel: 'Start Here',
   items: [
+    { href: '/support/comecar', label: 'How to start' },
+    { href: '/support/seguranca', label: 'Operating safety' },
+    { href: '/support/falhas', label: 'When something fails' },
+    { href: '/support/dosagem', label: 'Pulses and power loss' },
+    { href: '/support/limites', label: 'Bottlenecks and weak links' },
     { href: '/support/arquitetura', label: 'Architecture' },
     { href: '/support/hidraulica', label: 'Hydraulics' },
     { href: '/support/regras', label: 'Rules & Engine' },
@@ -25,6 +31,7 @@ export const supportNavEn: DocsNavTree = {
 };
 
 export const supportPagesEn: Record<SupportPageSlug, DocsPageContent> = {
+  ...operacaoEn,
   hub: {
     slug: 'hub',
     title: 'Support — Start Here',
@@ -37,7 +44,7 @@ export const supportPagesEn: Record<SupportPageSlug, DocsPageContent> = {
         accent: 'brand',
         paragraphs: [
           'This section complements the Information menu. While Information covers day-to-day operation (FAQ, calibration, first steps), Support explains engineering decisions: hydraulics, rule engine, level sensors, and EC/pH control loops.',
-          'If you grow crops and only need the system running, start at Information. If you integrate hardware, write rules, or need to understand firmware behavior, you are in the right place.',
+          'If you grow crops and only need the system running, start at Information. If you are bringing the plant up, follow How to start, Operating safety, When something fails, Pulses and power loss, and Bottlenecks and weak links. If you integrate hardware, write rules, or need to understand firmware behavior, continue with Architecture.',
         ],
       },
       {
@@ -83,11 +90,13 @@ export const supportPagesEn: Record<SupportPageSlug, DocsPageContent> = {
         subtitle: 'From cloud stack to closed loop — suggested order for integrators',
         accent: 'brand',
         steps: [
-          { title: '1. Architecture', body: 'Understand UI → Supabase → ESP32, relay_commands vs decision_rules before writing automation.' },
-          { title: '2. Hydraulics', body: 'Model drain, full recharge and add-back with scripts and level sensors.' },
-          { title: '3. Rules & Engine', body: 'Create sequential scripts with procedural flow (Conditions → Actions → Config).' },
-          { title: '4. Control Engineering', body: 'Enable Auto EC/pH, interpret badges and u(t), K and inline recirculation equations.' },
-          { title: '5. Processes', body: 'See when each mechanism runs: closed loops, scripts and TIME schedules.' },
+          { title: '1. How to start', body: 'Power the controller, confirm sensors, network, typing and calibration. Enable Auto only at the end.' },
+          { title: '2. Operating safety', body: 'Know what pauses a dose and what the operator still has to watch.' },
+          { title: '3. When something fails', body: 'Separate sensor, network and actuator failures before touching pumps.' },
+          { title: '4. Pulses and power loss', body: 'Understand pulse_ml, the NVS ledger and resume after a cut mid Auto EC/pH.' },
+          { title: '5. Bottlenecks and weak links', body: 'Know where the system slows down and which link breaks the rest.' },
+          { title: '6. Architecture', body: 'Understand UI → Supabase → ESP32, relay_commands vs decision_rules before writing automation.' },
+          { title: '7. Hydraulics, rules and control', body: 'Model drain, scripts and Auto EC/pH once the plant is already in safe operation.' },
         ],
       },
       {
@@ -109,6 +118,11 @@ export const supportPagesEn: Record<SupportPageSlug, DocsPageContent> = {
       },
     ],
     cards: [
+      { href: '/support/comecar', title: 'How to start', description: 'Startup order: sensors, network, typing, and Auto last', accent: 'brand' },
+      { href: '/support/seguranca', title: 'Operating safety', description: 'What blocks a dose and what the operator must still watch', accent: 'ec' },
+      { href: '/support/falhas', title: 'When something fails', description: 'Sensor, network or actuator: how to read the symptom', accent: 'warn' },
+      { href: '/support/dosagem', title: 'Pulses and power loss', description: 'pulse_ml, NVS ledger and resume if power drops mid-dose', accent: 'ec' },
+      { href: '/support/limites', title: 'Bottlenecks and weak links', description: 'Where the system slows down and which link breaks the rest', accent: 'ph' },
       { href: '/support/arquitetura', title: 'Architecture', description: 'UI → Supabase → ESP32 flow, relay_commands vs decision_rules', accent: 'brand' },
       { href: '/support/hidraulica', title: 'Hydraulics', description: 'Drain, full recharge, add-back, inline recirculation', accent: 'wait' },
       { href: '/support/regras', title: 'Rules & Engine', description: 'Decision Engine, sequential scripts, execution parameters', accent: 'brand' },
@@ -116,7 +130,7 @@ export const supportPagesEn: Record<SupportPageSlug, DocsPageContent> = {
       { href: '/support/sensores', title: 'Sensors & Levels', description: 'pH/EC/Temp transmitter + contactless level sensor (XKR-25), QC and mapping', accent: 'ph' },
       { href: '/processos', title: 'Processes', description: 'Cycles, schedules and executions — when each runs', accent: 'wait' },
     ],
-    next: { href: '/support/arquitetura', label: 'Architecture' },
+    next: { href: '/support/comecar', label: 'How to start' },
     help: {
       title: 'Need more help?',
       body: 'For commercial support, assisted installation, or technical training, see our plans.',
@@ -178,7 +192,7 @@ export const supportPagesEn: Record<SupportPageSlug, DocsPageContent> = {
         ],
       },
     ],
-    prev: { href: '/support', label: 'Start Here' },
+    prev: { href: '/support/limites', label: 'Bottlenecks and weak links' },
     next: { href: '/support/hidraulica', label: 'Hydraulics' },
   },
   hidraulica: {

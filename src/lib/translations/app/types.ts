@@ -1023,6 +1023,7 @@ export interface AppTranslations {
       emptyTelemetry: string;
       simulatedBanner: string;
       lastTelemetry: string;
+      telemetryStale: string;
       networkError: string;
     };
   };

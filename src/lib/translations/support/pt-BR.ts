@@ -1,10 +1,16 @@
 import type { DocsPageContent, DocsNavTree, SupportPageSlug } from '../docs/types';
+import { operacaoPt } from './operacao-pt';
 
 export const supportNavPt: DocsNavTree = {
   sectionTitle: 'Support',
   hubHref: '/support',
   hubLabel: 'Start Here',
   items: [
+    { href: '/support/comecar', label: 'Como começar' },
+    { href: '/support/seguranca', label: 'Segurança de operação' },
+    { href: '/support/falhas', label: 'Quando algo falha' },
+    { href: '/support/dosagem', label: 'Pulsos e corte de energia' },
+    { href: '/support/limites', label: 'Gargalos e elo fraco' },
     { href: '/support/arquitetura', label: 'Arquitetura' },
     { href: '/support/hidraulica', label: 'Hidráulica' },
     { href: '/support/regras', label: 'Regras e Motor' },
@@ -24,6 +30,7 @@ export const supportNavPt: DocsNavTree = {
 };
 
 export const supportPagesPt: Record<SupportPageSlug, DocsPageContent> = {
+  ...operacaoPt,
   hub: {
     slug: 'hub',
     title: 'Support — Start Here',
@@ -36,7 +43,7 @@ export const supportPagesPt: Record<SupportPageSlug, DocsPageContent> = {
         accent: 'brand',
         paragraphs: [
           'Esta seção complementa o menu Informação. Enquanto Informação cobre operação do dia a dia (FAQ, calibragem, primeiros passos), Support explica decisões de engenharia: hidráulica, motor de regras, sensores de nível e loops de controle EC/pH.',
-          'Se você cultiva e só precisa fazer o sistema funcionar, comece em Informação. Se integra hardware, escreve regras ou precisa entender por que o firmware se comporta de certa forma, você está no lugar certo.',
+          'Se você cultiva e só precisa fazer o sistema funcionar, comece em Informação. Se vai colocar a planta em operação, siga Como começar, Segurança de operação, Quando algo falha, Pulsos e corte de energia e Gargalos e elo fraco. Se integra hardware, escreve regras ou precisa entender por que o firmware se comporta de certa forma, continue por Arquitetura.',
         ],
       },
       {
@@ -82,11 +89,13 @@ export const supportPagesPt: Record<SupportPageSlug, DocsPageContent> = {
         subtitle: 'Do stack cloud ao loop fechado — ordem sugerida para integradores',
         accent: 'brand',
         steps: [
-          { title: '1. Arquitetura', body: 'Entenda UI → Supabase → ESP32, relay_commands vs decision_rules antes de escrever automação.' },
-          { title: '2. Hidráulica', body: 'Modele dreno, recarga completa e add-back com scripts e sensores de nível.' },
-          { title: '3. Regras e Motor', body: 'Crie scripts sequenciais com fluxo procedural (Condições → Ações → Config).' },
-          { title: '4. Engenharia de Controle', body: 'Ative Auto EC/pH, interprete badges e equações u(t), K e recirculação inline.' },
-          { title: '5. Processos', body: 'Veja quando cada mecanismo roda: ciclos fechados, scripts e agendamentos TIME.' },
+          { title: '1. Como começar', body: 'Alimente, confirme sensores, rede, tipagem e calibração. Ative o Auto só no fim.' },
+          { title: '2. Segurança de operação', body: 'Saiba o que pausa uma dose e o que o operador ainda precisa vigiar.' },
+          { title: '3. Quando algo falha', body: 'Separe falha de sensor, de rede e de atuação antes de mexer nas bombas.' },
+          { title: '4. Pulsos e corte de energia', body: 'Entenda pulse_ml, ledger NVS e retoma após um corte no meio do Auto EC/pH.' },
+          { title: '5. Gargalos e elo fraco', body: 'Saiba onde o sistema atrasa e que elo parte o resto.' },
+          { title: '6. Arquitetura', body: 'Entenda UI → Supabase → ESP32, relay_commands vs decision_rules antes de escrever automação.' },
+          { title: '7. Hidráulica, regras e controle', body: 'Modele dreno, scripts e Auto EC/pH quando a planta já estiver em operação segura.' },
         ],
       },
       {
@@ -108,6 +117,11 @@ export const supportPagesPt: Record<SupportPageSlug, DocsPageContent> = {
       },
     ],
     cards: [
+      { href: '/support/comecar', title: 'Como começar', description: 'Ordem de partida: sensores, rede, tipagem e Auto no fim', accent: 'brand' },
+      { href: '/support/seguranca', title: 'Segurança de operação', description: 'O que bloqueia uma dose e o que o operador ainda precisa vigiar', accent: 'ec' },
+      { href: '/support/falhas', title: 'Quando algo falha', description: 'Sensor, rede ou atuação: como ler o sintoma', accent: 'warn' },
+      { href: '/support/dosagem', title: 'Pulsos e corte de energia', description: 'pulse_ml, ledger NVS e retoma se a energia cair no meio', accent: 'ec' },
+      { href: '/support/limites', title: 'Gargalos e elo fraco', description: 'Onde o sistema atrasa e que elo parte o resto', accent: 'ph' },
       { href: '/support/arquitetura', title: 'Arquitetura', description: 'Fluxo UI → Supabase → ESP32, relay_commands vs decision_rules', accent: 'brand' },
       { href: '/support/hidraulica', title: 'Hidráulica', description: 'Dreno, recarga completa, add-back, recirculação inline', accent: 'wait' },
       { href: '/support/regras', title: 'Regras e Motor', description: 'Decision Engine, scripts sequenciais, parâmetros de execução', accent: 'brand' },
@@ -115,7 +129,7 @@ export const supportPagesPt: Record<SupportPageSlug, DocsPageContent> = {
       { href: '/support/sensores', title: 'Sensores e Níveis', description: 'Transmissor pH/EC/T° + nível sem contato (XKR-25), QC e mapeamento', accent: 'ph' },
       { href: '/processos', title: 'Processos', description: 'Ciclos, schedules e execuções — quando cada coisa roda', accent: 'wait' },
     ],
-    next: { href: '/support/arquitetura', label: 'Arquitetura' },
+    next: { href: '/support/comecar', label: 'Como começar' },
     help: {
       title: 'Precisa de mais ajuda?',
       body: 'Para suporte comercial, instalação assistida ou treinamento técnico, consulte nossos planos.',
@@ -178,7 +192,7 @@ export const supportPagesPt: Record<SupportPageSlug, DocsPageContent> = {
         ],
       },
     ],
-    prev: { href: '/support', label: 'Start Here' },
+    prev: { href: '/support/limites', label: 'Gargalos e elo fraco' },
     next: { href: '/support/hidraulica', label: 'Hidráulica' },
   },
 

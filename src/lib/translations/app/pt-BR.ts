@@ -1080,6 +1080,7 @@ export const appPtBR: AppTranslations = {
       emptyTelemetry: 'Aguardando telemetria de nível…',
       simulatedBanner: 'Simulação firmware (dev) — valores não são da bancada real.',
       lastTelemetry: 'Última telemetria:',
+      telemetryStale: 'Dados atrasados — a sincronizar…',
       networkError: 'Erro de rede',
     },
   },

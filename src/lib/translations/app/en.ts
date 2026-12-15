@@ -1077,6 +1077,7 @@ export const appEn: AppTranslations = {
       emptyTelemetry: 'Waiting for level telemetry…',
       simulatedBanner: 'Firmware simulation (dev) — values are not from the real bench.',
       lastTelemetry: 'Last telemetry:',
+      telemetryStale: 'Stale data — syncing…',
       networkError: 'Network error',
     },
   },

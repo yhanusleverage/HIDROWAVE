@@ -229,6 +229,22 @@ export function formatTelemetryTime(
   });
 }
 
+/** Edad del último PATCH de niveles; null si no hay timestamp válido. */
+export function getTelemetryAgeMs(iso: string | null | undefined): number | null {
+  if (!iso) return null;
+  const t = Date.parse(iso);
+  if (Number.isNaN(t)) return null;
+  return Math.max(0, Date.now() - t);
+}
+
+/** Umbral suave: por encima, la UI avisa sin cambiar la lógica de control. */
+export const LEVEL_TELEMETRY_STALE_MS = 8_000;
+
+export function isLevelTelemetryStale(iso: string | null | undefined): boolean {
+  const age = getTelemetryAgeMs(iso);
+  return age != null && age >= LEVEL_TELEMETRY_STALE_MS;
+}
+
 export function hasLevelTelemetry(
   probes: (boolean | null)[],
   waterLevel: WaterLevelAggregate,

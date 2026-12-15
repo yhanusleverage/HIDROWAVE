@@ -4,6 +4,11 @@ export type DocsSectionId = 'support' | 'processos';
 
 export type SupportPageSlug =
   | 'hub'
+  | 'comecar'
+  | 'seguranca'
+  | 'falhas'
+  | 'dosagem'
+  | 'limites'
   | 'arquitetura'
   | 'hidraulica'
   | 'regras'

@@ -15,6 +15,11 @@ export const processosNavPt: DocsNavTree = {
     hubHref: '/support',
     hubLabel: 'Start Here',
     items: [
+      { href: '/support/comecar', label: 'Como começar' },
+      { href: '/support/seguranca', label: 'Segurança de operação' },
+      { href: '/support/falhas', label: 'Quando algo falha' },
+      { href: '/support/dosagem', label: 'Pulsos e corte de energia' },
+      { href: '/support/limites', label: 'Gargalos e elo fraco' },
       { href: '/support/arquitetura', label: 'Arquitetura' },
       { href: '/support/hidraulica', label: 'Hidráulica' },
       { href: '/support/regras', label: 'Regras e Motor' },

@@ -15,6 +15,11 @@ export const processosNavEn: DocsNavTree = {
     hubHref: '/support',
     hubLabel: 'Start Here',
     items: [
+      { href: '/support/comecar', label: 'How to start' },
+      { href: '/support/seguranca', label: 'Operating safety' },
+      { href: '/support/falhas', label: 'When something fails' },
+      { href: '/support/dosagem', label: 'Pulses and power loss' },
+      { href: '/support/limites', label: 'Bottlenecks and weak links' },
       { href: '/support/arquitetura', label: 'Architecture' },
       { href: '/support/hidraulica', label: 'Hydraulics' },
       { href: '/support/regras', label: 'Rules & Engine' },

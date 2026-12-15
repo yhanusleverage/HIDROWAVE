@@ -30,7 +30,8 @@ export interface LevelSensorsState {
   isLoading: boolean;
 }
 
-const FALLBACK_MS = 30_000;
+/** Poll REST si Realtime falla o se atrasa — corto a propósito (niveles son on-change). */
+const FALLBACK_MS = 5_000;
 
 const EMPTY: LevelSensorsState = {
   level1: null,

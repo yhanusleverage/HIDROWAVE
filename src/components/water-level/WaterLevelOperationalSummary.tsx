@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { MetricRow } from '@/components/ui/MetricRow';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -15,6 +15,7 @@ import {
   getAggregateLabel,
   getInterlockLabel,
   hasLevelTelemetry,
+  isLevelTelemetryStale,
   PROBE_COUNT,
 } from '@/lib/water-level-display';
 
@@ -48,6 +49,16 @@ export function WaterLevelOperationalSummary({
   const [modeOpen, setModeOpen] = useState(false);
   const [pending, setPending] = useState(false);
   const [modeError, setModeError] = useState<string | null>(null);
+  const [stale, setStale] = useState(() =>
+    isLevelTelemetryStale(levels.lastTelemetryAt)
+  );
+
+  useEffect(() => {
+    const tick = () => setStale(isLevelTelemetryStale(levels.lastTelemetryAt));
+    tick();
+    const id = window.setInterval(tick, 2000);
+    return () => window.clearInterval(id);
+  }, [levels.lastTelemetryAt]);
 
   async function setInterlockMode(next: 'normal' | 'carrera' | 'indep') {
     if (pending || next === mode) return;
@@ -139,7 +150,13 @@ export function WaterLevelOperationalSummary({
               ? '…'
               : formatTelemetryTime(levels.lastTelemetryAt, toBcp47(locale))
           }
+          variant={stale && !simulated ? 'alarm' : 'default'}
         />
+        {stale && !simulated && hasData && (
+          <p className="text-[11px] leading-relaxed text-amber-400/90">
+            {w.telemetryStale}
+          </p>
+        )}
       </div>
 
       <div className="mt-3 rounded-lg border border-dark-border/50 bg-dark-bg/20">
