@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { addSharedChannelListener } from '@/lib/realtime/channel';
+import { addSharedChannelListener, createRealtimeChannel } from '@/lib/realtime/channel';
 
 export type LevelSensorRow = {
   level_1?: boolean | null;
@@ -18,9 +18,14 @@ export type LevelSensorRow = {
 
 type LevelSensorListener = (row: LevelSensorRow) => void;
 
+/**
+ * Realtime device_status (L1–L4 + water_level).
+ * onSubscribed: pedí un REST refresh — el primer evento puede llegar tarde o vacío.
+ */
 export function subscribeLevelSensorUpdates(
   deviceId: string,
-  onUpdate: LevelSensorListener
+  onUpdate: LevelSensorListener,
+  onSubscribed?: () => void
 ): () => void {
   if (!deviceId?.trim()) return () => {};
 
@@ -28,8 +33,7 @@ export function subscribeLevelSensorUpdates(
   const channelName = `level-sensors-${id}`;
 
   return addSharedChannelListener(channelName, onUpdate, (listeners) =>
-    supabase
-      .channel(channelName)
+    createRealtimeChannel(channelName)
       .on(
         'postgres_changes',
         {
@@ -47,9 +51,10 @@ export function subscribeLevelSensorUpdates(
       .subscribe((status) => {
         if (status === 'SUBSCRIBED') {
           console.log('[Realtime] level-sensors SUBSCRIBED —', id);
+          onSubscribed?.();
         }
-        if (status === 'CHANNEL_ERROR') {
-          console.warn('[Realtime] level-sensors CHANNEL_ERROR');
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          console.warn('[Realtime] level-sensors', status);
         }
       })
   );

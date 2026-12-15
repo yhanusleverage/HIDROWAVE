@@ -17,7 +17,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.hydro_measurements
       ADD CONSTRAINT hydro_measurements_water_level_check
-      CHECK (water_level IS NULL OR water_level IN ('vazio', 'baixo', 'medio', 'alto'));
+      CHECK (water_level IS NULL OR water_level IN ('vazio', 'baixo', 'medio', 'medio_alto', 'alto'));
   END IF;
 END $$;
 
@@ -36,12 +36,13 @@ BEGIN
   ) THEN
     ALTER TABLE public.device_status
       ADD CONSTRAINT device_status_water_level_check
-      CHECK (water_level IS NULL OR water_level IN ('vazio', 'baixo', 'medio', 'alto'));
+      CHECK (water_level IS NULL OR water_level IN ('vazio', 'baixo', 'medio', 'medio_alto', 'alto'));
   END IF;
 END $$;
 
 COMMENT ON COLUMN public.hydro_measurements.level_1 IS 'Sonda superior (mojada=true)';
 COMMENT ON COLUMN public.hydro_measurements.level_4 IS 'Sonda inferior (seca=vazio en tanque)';
-COMMENT ON COLUMN public.device_status.water_level IS 'Ultimo agregado: vazio|baixo|medio|alto (MQTT telemetry)';
+COMMENT ON COLUMN public.device_status.water_level IS 'Agregado V2: vazio|baixo|medio|medio_alto|alto';
+
 
 COMMIT;

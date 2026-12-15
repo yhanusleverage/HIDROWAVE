@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { supabase } from '@/lib/supabase';
 import { subscribeLevelSensorUpdates, type LevelSensorRow } from '@/lib/realtime/level-sensors';
 import { setVisibleInterval } from '@/lib/realtime/visible-interval';
@@ -30,8 +30,8 @@ export interface LevelSensorsState {
   isLoading: boolean;
 }
 
-/** Poll REST si Realtime falla o se atrasa — corto a propósito (niveles son on-change). */
-const FALLBACK_MS = 5_000;
+/** Backup REST corto: Realtime debe ganar; esto cura si el canal se atrasa. */
+const FALLBACK_MS = 2_000;
 
 const EMPTY: LevelSensorsState = {
   level1: null,
@@ -91,48 +91,71 @@ function parseRow(row: LevelSensorRow | Record<string, unknown> | null): LevelSe
 
 export function useLevelSensors(deviceId: string, enabled = true): LevelSensorsState {
   const [state, setState] = useState<LevelSensorsState>(EMPTY);
+  const initialLoadDone = useRef(false);
 
-  const refresh = useCallback(async () => {
-    const id = deviceId?.trim();
-    if (!enabled || !id || id === 'default_device') return;
+  const refresh = useCallback(
+    async (opts?: { showLoading?: boolean }) => {
+      const id = deviceId?.trim();
+      if (!enabled || !id || id === 'default_device') return;
 
-    setState((s) => ({ ...s, isLoading: true }));
-    const { data, error } = await supabase
-      .from('device_status')
-      .select(
-        'level_1, level_2, level_3, level_4, water_level, water_level_ok, level_interlock_mode, levels_simulated, circulation_typed, circulation_mix_ok, updated_at, last_seen'
-      )
-      .eq('device_id', id)
-      .maybeSingle();
+      if (opts?.showLoading && !initialLoadDone.current) {
+        setState((s) => ({ ...s, isLoading: true }));
+      }
 
-    if (error) {
-      console.warn('[useLevelSensors] fetch:', error.message);
-      setState((s) => ({ ...s, isLoading: false }));
-      return;
-    }
+      const { data, error } = await supabase
+        .from('device_status')
+        .select(
+          'level_1, level_2, level_3, level_4, water_level, water_level_ok, level_interlock_mode, levels_simulated, circulation_typed, circulation_mix_ok, updated_at, last_seen'
+        )
+        .eq('device_id', id)
+        .maybeSingle();
 
-    setState(parseRow(data as LevelSensorRow));
-  }, [deviceId, enabled]);
+      if (error) {
+        console.warn('[useLevelSensors] fetch:', error.message);
+        setState((s) => ({ ...s, isLoading: false }));
+        return;
+      }
+
+      initialLoadDone.current = true;
+      setState(parseRow(data as LevelSensorRow));
+    },
+    [deviceId, enabled]
+  );
 
   useEffect(() => {
     setState(EMPTY);
+    initialLoadDone.current = false;
   }, [deviceId]);
 
   useEffect(() => {
     const id = deviceId?.trim();
     if (!enabled || !id || id === 'default_device') return;
 
-    refresh();
+    void refresh({ showLoading: true });
 
-    const unsubscribe = subscribeLevelSensorUpdates(id, (row) => {
-      setState(parseRow(row));
-    });
+    const unsubscribe = subscribeLevelSensorUpdates(
+      id,
+      (row) => {
+        setState(parseRow(row));
+      },
+      () => {
+        void refresh();
+      }
+    );
 
-    const clearInterval = setVisibleInterval(refresh, FALLBACK_MS);
+    const clearInterval = setVisibleInterval(() => {
+      void refresh();
+    }, FALLBACK_MS);
+
+    const onVisible = () => {
+      if (!document.hidden) void refresh();
+    };
+    document.addEventListener('visibilitychange', onVisible);
 
     return () => {
       unsubscribe();
       clearInterval();
+      document.removeEventListener('visibilitychange', onVisible);
     };
   }, [deviceId, enabled, refresh]);
 
