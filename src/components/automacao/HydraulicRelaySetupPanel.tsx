@@ -136,6 +136,34 @@ export function HydraulicRelaySetupPanel({
     };
   }, [deviceId, mode, isControlled, applyRoles]);
 
+  // Realtime tipagem (HMI/bridge → hydraulic_roles_json). Pai controlado já escuta; aquí el panel autónomo.
+  useEffect(() => {
+    if (!deviceId || deviceId === 'default_device') return;
+    if (isControlled) return;
+
+    const channel = supabase
+      .channel(`hydraulic-roles-panel-${deviceId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'relay_master',
+          filter: `device_id=eq.${deviceId}`,
+        },
+        (payload) => {
+          const row = payload.new as { hydraulic_roles_json?: unknown } | null;
+          if (!row || !('hydraulic_roles_json' in row)) return;
+          applyRoles(normalizeHydraulicRolesJson(row.hydraulic_roles_json));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [deviceId, isControlled, applyRoles]);
+
   const reservedForRole = useCallback(
     (roleId: HydraulicRoleId): SlaveRelayRef[] => {
       const refs: SlaveRelayRef[] = [];
