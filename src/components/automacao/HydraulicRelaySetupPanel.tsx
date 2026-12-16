@@ -6,6 +6,7 @@ import {
   CloudArrowUpIcon,
   LockClosedIcon,
   ShieldCheckIcon,
+  TrashIcon,
 } from '@heroicons/react/24/outline';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { HwBadge } from '@/components/ui/HwBadge';
@@ -177,21 +178,26 @@ export function HydraulicRelaySetupPanel({
     applyRoles(next);
   };
 
-  const handleSaveRole = async (roleId: HydraulicRoleId) => {
+  const persistRoleBinding = async (
+    roleId: HydraulicRoleId,
+    binding: HydraulicRoleBinding | null,
+    opts?: { clearing?: boolean }
+  ) => {
     if (!deviceId || deviceId === 'default_device') {
       toast.error(p.selectCoreSave);
       return;
     }
-    const binding = roles[roleId];
-    const def = HYDRAULIC_ROLE_DEFINITIONS.find((d) => d.id === roleId);
-    if (def?.required && !binding?.slaveMac) {
-      toast.error(p.selectRelayFirst);
-      return;
-    }
-    const conflict = conflictForRole(roleId);
-    if (conflict) {
-      toast.error(conflict);
-      return;
+    if (!opts?.clearing) {
+      const def = HYDRAULIC_ROLE_DEFINITIONS.find((d) => d.id === roleId);
+      if (def?.required && !binding?.slaveMac) {
+        toast.error(p.selectRelayFirst);
+        return;
+      }
+      const conflict = conflictForRole(roleId);
+      if (conflict) {
+        toast.error(conflict);
+        return;
+      }
     }
 
     setSavingRoleId(roleId);
@@ -212,7 +218,7 @@ export function HydraulicRelaySetupPanel({
         body: JSON.stringify({
           device_id: deviceId,
           role_id: roleId,
-          binding: binding ?? null,
+          binding,
         }),
       });
       const data = await res.json();
@@ -222,6 +228,10 @@ export function HydraulicRelaySetupPanel({
       }
       const next = normalizeHydraulicRolesJson(data.roles);
       applyRoles(next);
+      if (opts?.clearing) {
+        toast.success(p.typeRoleCleared);
+        return;
+      }
       const ruleId = data.rule_id as string | undefined;
       if (ruleId) {
         const friendly = resolveDecisionRuleDisplayName({ rule_id: ruleId }, t);
@@ -234,6 +244,14 @@ export function HydraulicRelaySetupPanel({
     } finally {
       setSavingRoleId(null);
     }
+  };
+
+  const handleSaveRole = async (roleId: HydraulicRoleId) => {
+    await persistRoleBinding(roleId, roles[roleId] ?? null);
+  };
+
+  const handleClearRole = async (roleId: HydraulicRoleId) => {
+    await persistRoleBinding(roleId, null, { clearing: true });
   };
 
   const disabled = !deviceId || deviceId === 'default_device' || loading;
@@ -332,15 +350,28 @@ export function HydraulicRelaySetupPanel({
               {conflict && (
                 <p className="text-sm text-amber-300/90">{conflict}</p>
               )}
-              <button
-                type="button"
-                disabled={!canSave}
-                onClick={() => void handleSaveRole(def.id)}
-                className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-aqua-600 hover:bg-aqua-500 disabled:opacity-50 text-white text-sm font-medium"
-              >
-                <CloudArrowUpIcon className="w-3.5 h-3.5" />
-                {saving ? p.saving : p.saveTypeRole}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!canSave}
+                  onClick={() => void handleSaveRole(def.id)}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-aqua-600 hover:bg-aqua-500 disabled:opacity-50 text-white text-sm font-medium"
+                >
+                  <CloudArrowUpIcon className="w-3.5 h-3.5" />
+                  {saving ? p.saving : p.saveTypeRole}
+                </button>
+                {hasRelay && (
+                  <button
+                    type="button"
+                    disabled={disabled || !!savingRoleId}
+                    onClick={() => void handleClearRole(def.id)}
+                    className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg border border-red-500/40 bg-red-500/10 hover:bg-red-500/20 disabled:opacity-50 text-red-200 text-sm font-medium"
+                  >
+                    <TrashIcon className="w-3.5 h-3.5" />
+                    {saving ? p.saving : p.clearTypeRole}
+                  </button>
+                )}
+              </div>
             </div>
           );
         })}

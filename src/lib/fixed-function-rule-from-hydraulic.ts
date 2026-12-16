@@ -254,7 +254,7 @@ export async function upsertFixedFunctionRule(
 ): Promise<
   | {
       ok: true;
-      action: 'upserted' | 'disabled' | 'skipped';
+      action: 'upserted' | 'disabled' | 'deleted' | 'skipped';
       ruleId: string;
       retiredRuleIds?: string[];
     }
@@ -305,24 +305,20 @@ export async function upsertFixedFunctionRule(
     binding.relayIndex <= 7;
 
   if (!hasBinding) {
-    if (existing?.id) {
+    // Eliminar tipagem = borrar fn_* (paridad HMI rule_delete), no dejar macro huérfana.
+    if (rows.length > 0) {
       const { error } = await sb
         .from('decision_rules')
-        .update({
-          enabled: false,
-          rule_id: ruleId,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', existing.id);
+        .delete()
+        .eq('device_id', id)
+        .in('rule_id', candidateIds);
       if (error) return { ok: false, error: error.message };
-      for (const legacy of rows) {
-        if (legacy.id === existing.id) continue;
-        await sb
-          .from('decision_rules')
-          .update({ enabled: false, updated_at: new Date().toISOString() })
-          .eq('id', legacy.id);
-      }
-      return { ok: true, action: 'disabled', ruleId, retiredRuleIds };
+      return {
+        ok: true,
+        action: 'deleted',
+        ruleId,
+        retiredRuleIds: candidateIds,
+      };
     }
     return { ok: true, action: 'skipped', ruleId };
   }

@@ -178,9 +178,19 @@ async function publishFnRuleMqtt(
   sb: SupabaseClient,
   retiredRuleIds: string[] = []
 ): Promise<void> {
-  // Retirar aliases legados do Core (SPIFFS) após rename de rule_id
+  // Retirar aliases legados / tipagem eliminada → delete retained no Core
   for (const oldId of retiredRuleIds) {
     await notifyDeviceRuleUpsert(deviceId, { rule_id: oldId, enabled: false }, 'delete');
+  }
+
+  if (action === 'deleted' || action === 'skipped') {
+    await notifyDeviceRuleUpsert(
+      deviceId,
+      { rule_id: ruleId, enabled: false },
+      'delete'
+    );
+    await publishRulesManifestForDevice(deviceId, sb);
+    return;
   }
 
   const { data } = await sb
@@ -190,18 +200,14 @@ async function publishFnRuleMqtt(
     .eq('rule_id', ruleId)
     .maybeSingle();
   if (!data) {
-    // Sem fila: desactivar no Core sem borrar topic retained vacío — disable soft
     await notifyDeviceRuleUpsert(
       deviceId,
       { rule_id: ruleId, enabled: false },
-      'disable'
+      action === 'disabled' ? 'disable' : 'delete'
     );
     await publishRulesManifestForDevice(deviceId, sb);
     return;
   }
-  // Sempre upsert (enabled true/false). Nunca "disable"=remove: a macro inactiva
-  // tem de ficar no Core para ativar no Motor sem re-tipar.
-  void action;
   await notifyDeviceRuleUpsert(
     deviceId,
     {

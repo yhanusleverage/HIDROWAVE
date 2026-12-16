@@ -232,8 +232,10 @@ export interface AppTranslations {
       emptyAtlasRelays: string;
       saveType: string;
       saveTypeRole: string;
+      clearTypeRole: string;
       typeSaved: string;
       typeRoleSaved: string;
+      typeRoleCleared: string;
       ruleInactive: string;
       typePerRoleHint: string;
       protectionTitle: string;

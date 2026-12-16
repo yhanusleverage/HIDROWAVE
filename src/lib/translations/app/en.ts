@@ -254,8 +254,10 @@ export const appEn: AppTranslations = {
       emptyAtlasRelays: 'No Atlas relays available. Check HydroWave Atlas on the Rules tab.',
       saveType: 'Save roles',
       saveTypeRole: 'Save typing',
+      clearTypeRole: 'Clear typing',
       typeSaved: 'Hydraulic roles saved',
       typeRoleSaved: 'Role typing saved',
+      typeRoleCleared: 'Typing cleared',
       ruleInactive: 'inactive rule in Rules engine',
       typePerRoleHint:
         'Per function: pick the Atlas relay and Save typing — creates a simple-action rule in the Rules engine (inactive until you enable it).',

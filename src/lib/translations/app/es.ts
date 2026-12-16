@@ -256,8 +256,10 @@ export const appEs: AppTranslations = {
       emptyAtlasRelays: 'No hay relés Atlas. Revise HydroWave Atlas en la pestaña Reglas.',
       saveType: 'Guardar tipado',
       saveTypeRole: 'Guardar tipado',
+      clearTypeRole: 'Eliminar tipado',
       typeSaved: 'Tipado hidráulico guardado',
       typeRoleSaved: 'Tipado guardado',
+      typeRoleCleared: 'Tipado eliminado',
       ruleInactive: 'regla inactiva en el Motor',
       typePerRoleHint:
         'En cada función: elija el relé Atlas y Guardar tipado — crea la regla en el Motor (acción simple, inactiva hasta activar).',
