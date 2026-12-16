@@ -622,6 +622,32 @@ export default function AutomacaoPageClient() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDeviceId]);
 
+  // Realtime: tipagem P1 (hydraulic_roles_json) cuando HMI tipa/borra recirculação.
+  useEffect(() => {
+    if (!selectedDeviceId || selectedDeviceId === 'default_device') return;
+    const deviceId = selectedDeviceId;
+    const channel = supabase
+      .channel(`hydraulic-roles-live-${deviceId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'relay_master',
+          filter: `device_id=eq.${deviceId}`,
+        },
+        (payload) => {
+          const row = payload.new as { hydraulic_roles_json?: unknown } | null;
+          if (!row || !('hydraulic_roles_json' in row)) return;
+          setHydraulicRoles(normalizeHydraulicRolesJson(row.hydraulic_roles_json));
+        }
+      )
+      .subscribe();
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, [selectedDeviceId]);
+
   // Realtime: crear, editar, activar y eliminar en decision_rules (HMI o web).
   useEffect(() => {
     if (!selectedDeviceId || selectedDeviceId === 'default_device') return;
