@@ -39,7 +39,7 @@ export function WaterLevelOperationalSummary({
   const [levelsLabelPrefix, levelsLabelSuffix] = w.levelsReached.split('{n}');
   const simulated = levels.levelsSimulated;
   const link = useDeviceLinkStatus(deviceId);
-  const live = simulated || !link.isOffline;
+  const live = simulated || link.isLive;
   const probes = live
     ? [levels.level1, levels.level2, levels.level3, levels.level4]
     : [null, null, null, null];
@@ -166,7 +166,7 @@ export function WaterLevelOperationalSummary({
             {w.telemetryOffline}
           </p>
         )}
-        {stale && !link.isOffline && !simulated && hasData && (
+        {((link.isWarning && !simulated) || (stale && link.isLive && !simulated && hasData)) && (
           <p className="text-[11px] leading-relaxed text-amber-400/90">
             {w.telemetryStale}
           </p>

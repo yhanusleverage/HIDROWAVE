@@ -1,6 +1,6 @@
 'use client';
 
-import { HW_BADGE } from '@/lib/design-tokens';
+import { HwBadge } from '@/components/ui/HwBadge';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
 
@@ -29,7 +29,6 @@ export function DeviceLinkBadge({
     return null;
   }
 
-  const sizeClass = size === 'md' ? 'px-3 py-1 text-sm' : 'px-2.5 py-0.5 text-xs';
   const accent = link.status === 'online' ? 'ok' : link.status === 'warning' ? 'warn' : 'danger';
   const label =
     link.status === 'online'
@@ -45,8 +44,10 @@ export function DeviceLinkBadge({
         : t.common.linkMinutesAgo.replace('{n}', String(link.minutesAgo));
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border font-semibold whitespace-nowrap ${sizeClass} ${HW_BADGE[accent]} ${className}`}
+    <HwBadge
+      accent={accent}
+      size={size === 'md' ? 'sm' : 'xs'}
+      className={`gap-1.5 font-semibold whitespace-nowrap ${className}`}
       role="status"
       title={link.lastSeen ? new Date(link.lastSeen).toLocaleString() : undefined}
     >
@@ -62,6 +63,6 @@ export function DeviceLinkBadge({
       />
       {label}
       {age ? <span className="font-medium opacity-80">· {age}</span> : null}
-    </span>
+    </HwBadge>
   );
 }

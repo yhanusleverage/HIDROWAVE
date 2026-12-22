@@ -7,8 +7,37 @@ import {
   minutesSinceLastSeen,
   type DeviceDisplayStatus,
 } from '@/lib/realtime/device-status';
+import { setVisibleInterval } from '@/lib/realtime/visible-interval';
 
 const TICK_MS = 5_000;
+
+const tickListeners = new Set<() => void>();
+let stopSharedTick: (() => void) | null = null;
+
+function subscribeDeviceLinkTick(onTick: () => void): () => void {
+  tickListeners.add(onTick);
+  if (!stopSharedTick) {
+    stopSharedTick = setVisibleInterval(() => {
+      tickListeners.forEach((listener) => listener());
+    }, TICK_MS);
+  }
+  return () => {
+    tickListeners.delete(onTick);
+    if (tickListeners.size === 0 && stopSharedTick) {
+      stopSharedTick();
+      stopSharedTick = null;
+    }
+  };
+}
+
+/** Reloj compartido: un solo intervalo para todo el sitio. */
+export function useDeviceLinkTick(): number {
+  const [tick, setTick] = useState(0);
+
+  useEffect(() => subscribeDeviceLinkTick(() => setTick((n) => n + 1)), []);
+
+  return tick;
+}
 
 export type DeviceLinkStatus = {
   deviceId: string;
@@ -30,12 +59,7 @@ export type DeviceLinkStatus = {
 export function useDeviceLinkStatus(deviceId?: string): DeviceLinkStatus {
   const { deviceId: activeId, masters } = useActiveDevice();
   const id = (deviceId ?? activeId)?.trim() ?? '';
-  const [tick, setTick] = useState(0);
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setTick((n) => n + 1), TICK_MS);
-    return () => window.clearInterval(timer);
-  }, []);
+  const tick = useDeviceLinkTick();
 
   return useMemo(() => {
     void tick;

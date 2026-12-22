@@ -41,10 +41,7 @@ import { supabase } from '@/lib/supabase';
 import { useAuth } from '@/contexts/AuthContext';
 import { useActiveDevice } from '@/contexts/ActiveDeviceContext';
 import { DeviceMasterSelect } from '@/components/DeviceMasterSelect';
-import {
-  getDeviceDisplayStatus,
-  type DeviceDisplayStatus,
-} from '@/lib/realtime/device-status';
+import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toBcp47 } from '@/lib/locale';
 import { getESPNOWSlaves, ESPNowSlave } from '@/lib/esp-now-slaves';
@@ -301,6 +298,7 @@ export default function AutomacaoPageClient() {
     deviceId: selectedDeviceId,
     selected: selectedMaster,
   } = useActiveDevice();
+  const masterLink = useDeviceLinkStatus(selectedDeviceId);
   const activeDeviceRef = useRef(selectedDeviceId);
   activeDeviceRef.current = selectedDeviceId;
   
@@ -2164,10 +2162,7 @@ export default function AutomacaoPageClient() {
     : null;
 
   // Motor: Core online + >=1 regra enabled (decision_engine_enabled nao e publicado pelo firmware)
-  const masterDisplayStatus: DeviceDisplayStatus = selectedMaster
-    ? getDeviceDisplayStatus(selectedMaster)
-    : 'offline';
-  const masterIsOnline = masterDisplayStatus !== 'offline';
+  const masterIsOnline = !masterLink.isOffline;
   const decisionEngineActive = masterIsOnline && activeRules > 0;
   const engineStatusLabel = !masterIsOnline
     ? t.pages.automacaoEngineOffline
@@ -2268,10 +2263,10 @@ export default function AutomacaoPageClient() {
                   <div className="flex flex-col items-end shrink-0">
                     <span
                       className={`text-sm ${
-                        masterDisplayStatus === 'warning' ? 'text-amber-400' : 'text-green-400'
+                        masterLink.status === 'warning' ? 'text-amber-400' : 'text-green-400'
                       }`}
                     >
-                      {masterDisplayStatus === 'warning' ? '🟡' : '🟢'} {t.common.online}
+                      {masterLink.status === 'warning' ? '🟡' : '🟢'} {t.common.online}
                     </span>
                     {selectedMaster?.last_seen && (
                       <span className="text-sm text-dark-textSecondary">

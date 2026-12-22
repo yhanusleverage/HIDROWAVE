@@ -222,7 +222,7 @@ export function PhAutoStatusCard({ deviceId, livePh }: PhAutoStatusCardProps) {
           operationInterrupted={operationInterrupted}
         >
           <MixInterlockBadge levels={levels} />
-          {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
+          <DeviceLinkBadge deviceId={deviceId} />
         </OperationStateBadges>
 
         <AutoControlStatusMetrics

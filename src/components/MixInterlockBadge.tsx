@@ -28,7 +28,7 @@ export function MixInterlockBadge({
   const sizeClass = variant === 'header' ? 'text-xs px-2 py-0.5' : 'text-sm px-2.5 py-1';
   const link = useDeviceLinkStatus();
 
-  if (link.isOffline) {
+  if (!link.isLive) {
     return null;
   }
 

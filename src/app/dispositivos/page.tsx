@@ -12,11 +12,12 @@ import {
 import { DeviceStatus, registerDeviceWithEmail, discoverAvailableDevices } from '@/lib/automation';
 import {
   getDeviceDisplayStatus,
-  getDeviceStatusText,
   getLastSeenText,
   type DeviceDisplayStatus,
 } from '@/lib/realtime/device-status';
 import { useDevicesWithRealtime } from '@/hooks/useDevicesWithRealtime';
+import { useDeviceLinkTick } from '@/hooks/useDeviceLinkStatus';
+import { DeviceLinkBadge } from '@/components/DeviceLinkBadge';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import DeviceControlPanel from '@/components/DeviceControlPanel';
@@ -85,7 +86,6 @@ function waterLevelLabel(
 interface DeviceCardProps {
   device: DeviceStatus;
   status: DeviceDisplayStatus;
-  statusText: string;
   statusColorClass: string;
   lastSeenLabels: {
     neverConnected: string;
@@ -105,7 +105,6 @@ interface DeviceCardProps {
 function DeviceCard({
   device,
   status,
-  statusText,
   statusColorClass,
   lastSeenLabels,
   onOpen,
@@ -326,9 +325,9 @@ function DeviceCard({
       </div>
 
       <div className="space-y-2 mb-4">
-        <div className="flex justify-between text-sm">
+        <div className="flex justify-between items-center text-sm gap-2">
           <span className="text-dark-textSecondary">{d.statusLabel}</span>
-          <span className={`font-medium ${statusColorClass.split(' ')[1]}`}>{statusText}</span>
+          <DeviceLinkBadge deviceId={device.device_id} showWhenOnline />
         </div>
         <div className="flex justify-between text-sm">
           <span className="text-dark-textSecondary">{d.lastSeenLabel}</span>
@@ -391,6 +390,7 @@ export default function DispositivosPage() {
   const { t } = useLanguage();
   const d = t.dispositivos;
   const { masters: devices, loading, reload } = useDevicesWithRealtime(userProfile?.email);
+  useDeviceLinkTick();
   const [selectedDevice, setSelectedDevice] = useState<DeviceStatus | null>(null);
   const [isPanelOpen, setIsPanelOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -400,12 +400,6 @@ export default function DispositivosPage() {
     { id: string; device_id: string; from_email: string }[]
   >([]);
   const [decidingTransfer, setDecidingTransfer] = useState<string | null>(null);
-
-  const statusLabels = {
-    online: t.common.online,
-    offline: t.common.offline,
-    warning: d.warning,
-  };
 
   const lastSeenLabels = {
     neverConnected: d.neverConnected,
@@ -616,9 +610,6 @@ export default function DispositivosPage() {
     }
   };
 
-  const getStatusText = (status: DeviceDisplayStatus) =>
-    getDeviceStatusText(status, statusLabels);
-
   const onlineCount = devices.filter((dev) => getDeviceDisplayStatus(dev) === 'online').length;
   const offlineCount = devices.filter((dev) => getDeviceDisplayStatus(dev) === 'offline').length;
   const warningCount = devices.filter((dev) => getDeviceDisplayStatus(dev) === 'warning').length;
@@ -690,7 +681,6 @@ export default function DispositivosPage() {
                     key={device.id}
                     device={device}
                     status={status}
-                    statusText={getStatusText(status)}
                     statusColorClass={getStatusColor(status)}
                     lastSeenLabels={lastSeenLabels}
                     onOpen={() => handleDeviceClick(device)}

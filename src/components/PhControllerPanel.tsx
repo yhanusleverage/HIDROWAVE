@@ -1130,22 +1130,22 @@ export default function PhControllerPanel({
             autoEnabled={autoEnabled}
             autoActiveLabel={ph.autoActive}
             autoInactiveLabel={ph.autoInactive}
-            isDosando={phOp.isDosando}
+            isDosando={link.isLive && phOp.isDosando}
             dosandoLabel={
               phOp.isDosando && phOp.operationRemainingSec > 0
                 ? ph.dosingTimed.replace('{n}', String(phOp.operationRemainingSec))
                 : ph.dosing
             }
-            isAguardandoRecirculacao={phOp.isAguardandoRecirculacao}
-            operationRemainingSec={phOp.operationRemainingSec}
-            cycleRemainingSec={phOp.operationCycleRemainingSec}
+            isAguardandoRecirculacao={link.isLive && phOp.isAguardandoRecirculacao}
+            operationRemainingSec={link.isLive ? phOp.operationRemainingSec : 0}
+            cycleRemainingSec={link.isLive ? phOp.operationCycleRemainingSec : 0}
             cycleLabel={ph.cycleBadge}
             showNextCheck={showNextCheck}
             nextCheckInSec={phOp.nextCheckInSec}
             nextCheckLabel={ph.nextCheck}
             accent="violet"
           />
-          {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
+          <DeviceLinkBadge deviceId={deviceId} />
         </div>
         <button
           onClick={(e) => {

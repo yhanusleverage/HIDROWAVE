@@ -4,6 +4,7 @@ import React from 'react';
 import { useActiveDevice } from '@/contexts/ActiveDeviceContext';
 import { getDeviceDisplayStatus } from '@/lib/realtime/device-status';
 import { DeviceLinkBadge } from '@/components/DeviceLinkBadge';
+import { useDeviceLinkTick } from '@/hooks/useDeviceLinkStatus';
 
 type Props = {
   className?: string;
@@ -12,6 +13,7 @@ type Props = {
 
 export function DeviceMasterSelect({ className = '', size = 'md' }: Props) {
   const { deviceId, masters, setDeviceId } = useActiveDevice();
+  useDeviceLinkTick();
   if (masters.length === 0) return null;
 
   const sizeClass =

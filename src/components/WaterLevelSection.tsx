@@ -22,9 +22,9 @@ export function WaterLevelSection({
   const { t } = useLanguage();
   const levels = useLevelSensors(deviceId, enabled);
   const link = useDeviceLinkStatus(deviceId);
-  const probes = link.isOffline
-    ? [null, null, null, null]
-    : [levels.level1, levels.level2, levels.level3, levels.level4];
+  const probes = link.isLive || levels.levelsSimulated
+    ? [levels.level1, levels.level2, levels.level3, levels.level4]
+    : [null, null, null, null];
 
   if (!deviceId?.trim() || deviceId === 'default_device') {
     return null;
@@ -41,7 +41,7 @@ export function WaterLevelSection({
           <span className="text-xs font-normal text-dark-textSecondary">
             {t.automacao.procedures.waterLevelSub}
           </span>
-          {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
+          <DeviceLinkBadge deviceId={deviceId} />
         </div>
       }
     >

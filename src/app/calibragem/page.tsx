@@ -15,6 +15,7 @@ import { getMasterLocalRelayNames } from '@/lib/nutrition-plan';
 import { supabase } from '@/lib/supabase';
 import { createRealtimeChannel } from '@/lib/realtime/channel';
 import { DeviceMasterSelect } from '@/components/DeviceMasterSelect';
+import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
 import { PhCalibrationSection } from '@/components/PhCalibrationSection';
 import { EcPumpCalibrationSection } from '@/components/EcPumpCalibrationSection';
 import { PumpQuantitySection } from '@/components/PumpQuantitySection';
@@ -23,7 +24,7 @@ import { usePhConfig } from '@/hooks/usePhConfig';
 
 export default function CalibragemPage() {
   const { t } = useLanguage();
-  const { deviceId: selectedDeviceId, selected: selectedDevice } = useActiveDevice();
+  const { deviceId: selectedDeviceId } = useActiveDevice();
   const activeDeviceRef = useRef(selectedDeviceId);
   activeDeviceRef.current = selectedDeviceId;
   const [relayOptions, setRelayOptions] = useState<Array<{ number: number; name: string }>>([]);
@@ -34,7 +35,8 @@ export default function CalibragemPage() {
   const phConfig = usePhConfig(selectedDeviceId, Boolean(selectedDeviceId));
   const configLoading = ecConfig.isLoading || phConfig.isLoading;
   const autoBlocked = Boolean(ecConfig.auto_enabled || phConfig.auto_enabled);
-  const isOnline = Boolean(selectedDevice?.is_online);
+  const link = useDeviceLinkStatus(selectedDeviceId);
+  const isOnline = !link.isOffline;
 
   useEffect(() => {
     setRelayOptions([]);

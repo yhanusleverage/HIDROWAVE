@@ -162,7 +162,7 @@ export function EcAutoStatusCard({ deviceId, liveEc }: EcAutoStatusCardProps) {
           operationInterrupted={operationInterrupted}
         >
           <MixInterlockBadge levels={levels} />
-          {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
+          <DeviceLinkBadge deviceId={deviceId} />
         </OperationStateBadges>
 
         {dilutionState.isDraining && dilutionState.targetL > 0 && (

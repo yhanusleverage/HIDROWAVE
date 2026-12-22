@@ -1421,20 +1421,20 @@ export default function AutoEcControllerPanel({ deviceId, espnowSlaves }: AutoEc
               autoEnabled={autoEnabled}
               autoActiveLabel={ec.autoActive}
               autoInactiveLabel={ec.autoInactive}
-              isDosando={isDosando || isDraining}
+              isDosando={link.isLive && (isDosando || isDraining)}
               dosandoLabel={isDraining ? ec.draining : ec.dosing}
-              isReplacing={isReplacing}
+              isReplacing={link.isLive && isReplacing}
               replacingLabel={ec.replacing}
-              isAguardandoRecirculacao={isAguardandoRecirculacao}
-              operationRemainingSec={recirculacaoRestanteSec}
-              cycleRemainingSec={isDiluting ? 0 : ecCycleRemainingSec}
+              isAguardandoRecirculacao={link.isLive && isAguardandoRecirculacao}
+              operationRemainingSec={link.isLive ? recirculacaoRestanteSec : 0}
+              cycleRemainingSec={link.isLive ? (isDiluting ? 0 : ecCycleRemainingSec) : 0}
               cycleLabel={ec.cycleBadge}
               showNextCheck={showEcNextCheck}
               nextCheckInSec={ecNextCheckInSec}
               nextCheckLabel={ec.nextCheck}
               accent="emerald"
             />
-            {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
+            <DeviceLinkBadge deviceId={deviceId} />
           </div>
           <button
             type="button"
