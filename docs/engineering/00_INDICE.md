@@ -20,6 +20,7 @@
 | — | [Procedure FSM v2 cutover](PROCEDURE_FSM_V2.md) | procedure-fsm | Fase 0 modelado (Armed/Start/chain) |
 | — | [HMI ↔ Web paridad F0](../handoffs/HMI_WEB_PARITY_F0.md) | `hmi-web-parity` | Congelado 12/08/2026 |
 | — | [Dilución automática](DILUCION_AUTO_COMPONENTE.md) | lazo | Componente 11/12/2026 — interruptor propio de Auto EC |
+| — | [Casos de canal Master/Slave](../../../ESP-HIDROWAVE-main/docs/handoffs/espnow/HANDOFF_CANAL_CASOS_MASTER_SLAVE.md) | mesh | Registro 22/12/2026 — hecho ahora + diseño de cambio de canal |
 
 Plantilla de medición: [`p-baseline-log.csv`](p-baseline-log.csv)
 
