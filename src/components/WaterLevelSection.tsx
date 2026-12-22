@@ -5,6 +5,8 @@ import { useLevelSensors } from '@/hooks/useLevelSensors';
 import { LevelTankSchematic } from '@/components/water-level/LevelTankSchematic';
 import { WaterLevelOperationalSummary } from '@/components/water-level/WaterLevelOperationalSummary';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
+import { DeviceLinkBadge } from '@/components/DeviceLinkBadge';
 
 export type WaterLevelSectionProps = {
   deviceId: string;
@@ -19,7 +21,10 @@ export function WaterLevelSection({
 }: WaterLevelSectionProps) {
   const { t } = useLanguage();
   const levels = useLevelSensors(deviceId, enabled);
-  const probes = [levels.level1, levels.level2, levels.level3, levels.level4];
+  const link = useDeviceLinkStatus(deviceId);
+  const probes = link.isOffline
+    ? [null, null, null, null]
+    : [levels.level1, levels.level2, levels.level3, levels.level4];
 
   if (!deviceId?.trim() || deviceId === 'default_device') {
     return null;
@@ -36,6 +41,7 @@ export function WaterLevelSection({
           <span className="text-xs font-normal text-dark-textSecondary">
             {t.automacao.procedures.waterLevelSub}
           </span>
+          {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
         </div>
       }
     >

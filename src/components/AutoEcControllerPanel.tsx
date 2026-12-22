@@ -25,6 +25,8 @@ import type { RealtimeChannelStatus } from '@/lib/realtime/channel';
 import { RELAY_REST_FALLBACK_MS } from '@/lib/realtime/relay-apply';
 import { useLastDosage } from '@/hooks/useLastDosage';
 import { useEcOperationState } from '@/hooks/useEcOperationState';
+import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
+import { DeviceLinkBadge } from '@/components/DeviceLinkBadge';
 import { useHydroEcReading } from '@/hooks/useHydroEcReading';
 import { setVisibleInterval } from '@/lib/realtime/visible-interval';
 import { getMasterLocalRelayNames, saveMasterLocalRelayName } from '@/lib/nutrition-plan';
@@ -259,6 +261,7 @@ export default function AutoEcControllerPanel({ deviceId, espnowSlaves }: AutoEc
   }, [deviceId]);
 
   const ecDeviceActive = Boolean(deviceId && deviceId !== 'default_device');
+  const link = useDeviceLinkStatus(deviceId);
 
   const relayAllocation = useRelayAllocation(deviceId, {
     enabled: ecDeviceActive,
@@ -450,6 +453,7 @@ export default function AutoEcControllerPanel({ deviceId, espnowSlaves }: AutoEc
   );
 
   const showEcNextCheck =
+    link.isLive &&
     autoEnabled &&
     !isDosando &&
     !isAguardandoRecirculacao &&
@@ -1430,6 +1434,7 @@ export default function AutoEcControllerPanel({ deviceId, espnowSlaves }: AutoEc
               nextCheckLabel={ec.nextCheck}
               accent="emerald"
             />
+            {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
           </div>
           <button
             type="button"

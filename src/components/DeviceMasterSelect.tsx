@@ -3,6 +3,7 @@
 import React from 'react';
 import { useActiveDevice } from '@/contexts/ActiveDeviceContext';
 import { getDeviceDisplayStatus } from '@/lib/realtime/device-status';
+import { DeviceLinkBadge } from '@/components/DeviceLinkBadge';
 
 type Props = {
   className?: string;
@@ -19,20 +20,23 @@ export function DeviceMasterSelect({ className = '', size = 'md' }: Props) {
       : 'px-4 py-2 text-sm';
 
   return (
-    <select
-      value={deviceId}
-      onChange={(e) => setDeviceId(e.target.value)}
-      className={`w-full sm:w-auto min-w-[200px] bg-dark-surface border border-dark-border rounded-lg text-dark-text focus:ring-2 focus:ring-aqua-500 focus:border-aqua-500 focus:outline-none ${sizeClass} ${className}`}
-    >
-      {masters.map((master) => {
-        const status = getDeviceDisplayStatus(master);
-        const mark = status === 'online' ? '🟢' : status === 'warning' ? '🟡' : '🔴';
-        return (
-          <option key={master.device_id} value={master.device_id}>
-            {master.device_name || master.device_id} {mark}
-          </option>
-        );
-      })}
-    </select>
+    <div className={`flex flex-wrap items-center gap-2 ${className}`}>
+      <select
+        value={deviceId}
+        onChange={(e) => setDeviceId(e.target.value)}
+        className={`w-full sm:w-auto min-w-[200px] bg-dark-surface border border-dark-border rounded-lg text-dark-text focus:ring-2 focus:ring-aqua-500 focus:border-aqua-500 focus:outline-none ${sizeClass}`}
+      >
+        {masters.map((master) => {
+          const status = getDeviceDisplayStatus(master);
+          const mark = status === 'online' ? '🟢' : status === 'warning' ? '🟡' : '🔴';
+          return (
+            <option key={master.device_id} value={master.device_id}>
+              {master.device_name || master.device_id} {mark}
+            </option>
+          );
+        })}
+      </select>
+      <DeviceLinkBadge size={size === 'lg' ? 'md' : 'sm'} />
+    </div>
   );
 }

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { SectionHeader } from '@/components/ui/SectionHeader';
 import { MetricRow } from '@/components/ui/MetricRow';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
 import { toBcp47 } from '@/lib/locale';
 import { HW_BADGE } from '@/lib/design-tokens';
 import type { LevelInterlockMode, LevelSensorsState } from '@/hooks/useLevelSensors';
@@ -37,13 +38,21 @@ export function WaterLevelOperationalSummary({
   const w = t.automacao.water;
   const [levelsLabelPrefix, levelsLabelSuffix] = w.levelsReached.split('{n}');
   const simulated = levels.levelsSimulated;
-  const probes = [levels.level1, levels.level2, levels.level3, levels.level4];
+  const link = useDeviceLinkStatus(deviceId);
+  const live = simulated || !link.isOffline;
+  const probes = live
+    ? [levels.level1, levels.level2, levels.level3, levels.level4]
+    : [null, null, null, null];
   const wetCount = countWetProbes(probes);
   const knownCount = countKnownProbes(probes);
   const hasData = hasLevelTelemetry(probes, levels.waterLevel, simulated);
-  const aggregateLabel = getAggregateLabel(levels.waterLevel, levels.isLoading, simulated, w);
-  const aggregateAccent = getAggregateBadgeAccent(levels.waterLevel, simulated);
-  const interlock = getInterlockLabel(levels.waterLevelOk, simulated, w);
+  const aggregateLabel = live
+    ? getAggregateLabel(levels.waterLevel, levels.isLoading, simulated, w)
+    : '--';
+  const aggregateAccent = live ? getAggregateBadgeAccent(levels.waterLevel, simulated) : 'neutral';
+  const interlock = live
+    ? getInterlockLabel(levels.waterLevelOk, simulated, w)
+    : { text: '--', accent: 'neutral' as const, variant: 'default' as const };
   const mode: LevelInterlockMode = levels.levelInterlockMode ?? 'normal';
 
   const [modeOpen, setModeOpen] = useState(false);
@@ -112,7 +121,7 @@ export function WaterLevelOperationalSummary({
         <MetricRow
           label={levelsLabelPrefix.trimEnd()}
           value={
-            simulated
+            simulated || !live
               ? '--'
               : knownCount > 0
                 ? `${wetCount}${levelsLabelSuffix}`
@@ -133,7 +142,7 @@ export function WaterLevelOperationalSummary({
         <MetricRow
           label={w.interlockDosageLabel}
           value={
-            simulated
+            simulated || !live
               ? '--'
               : levels.waterLevelOk === null
                 ? '--'
@@ -152,7 +161,12 @@ export function WaterLevelOperationalSummary({
           }
           variant={stale && !simulated ? 'alarm' : 'default'}
         />
-        {stale && !simulated && hasData && (
+        {link.isOffline && !simulated && (
+          <p className="text-[11px] leading-relaxed text-red-400/90">
+            {w.telemetryOffline}
+          </p>
+        )}
+        {stale && !link.isOffline && !simulated && hasData && (
           <p className="text-[11px] leading-relaxed text-amber-400/90">
             {w.telemetryStale}
           </p>

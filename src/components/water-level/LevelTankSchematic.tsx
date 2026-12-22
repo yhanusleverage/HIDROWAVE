@@ -9,6 +9,7 @@ import {
   getProbeMetaDisplay,
   getProbeValue,
   countWetProbes,
+  countKnownProbes,
 } from '@/lib/water-level-display';
 
 export type LevelTankSchematicProps = {
@@ -109,7 +110,7 @@ export function LevelTankSchematic({
         </div>
       </div>
       <p className="mt-2 text-[10px] text-dark-textSecondary tabular-nums">
-        {levelsSimulated
+        {levelsSimulated || countKnownProbes(probes) === 0
           ? '--'
           : w.levelsReached.replace('{n}', String(wetCount))}
       </p>

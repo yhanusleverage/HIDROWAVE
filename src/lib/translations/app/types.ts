@@ -88,6 +88,10 @@ export interface AppTranslations {
     refresh: string;
     online: string;
     offline: string;
+    coreOffline: string;
+    linkWarning: string;
+    linkNow: string;
+    linkMinutesAgo: string;
     active: string;
     inactive: string;
     selectDevice: string;
@@ -1026,6 +1030,7 @@ export interface AppTranslations {
       simulatedBanner: string;
       lastTelemetry: string;
       telemetryStale: string;
+      telemetryOffline: string;
       networkError: string;
     };
   };

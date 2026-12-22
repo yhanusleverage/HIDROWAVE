@@ -14,6 +14,8 @@ import { useEcConfig } from '@/hooks/useEcConfig';
 import { useHydroEcReading } from '@/hooks/useHydroEcReading';
 import { useLevelSensors } from '@/hooks/useLevelSensors';
 import { MixInterlockBadge } from '@/components/MixInterlockBadge';
+import { DeviceLinkBadge } from '@/components/DeviceLinkBadge';
+import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
 import { ecErrorAbs } from '@/lib/ec-control-display';
 import { estimateEcDoseSplit } from '@/lib/ec-dose-preview';
 import {
@@ -73,6 +75,7 @@ export function EcAutoStatusCard({ deviceId, liveEc }: EcAutoStatusCardProps) {
     mirrorFirmware: true,
   });
   const levels = useLevelSensors(deviceId, active);
+  const link = useDeviceLinkStatus(deviceId);
 
   const idleCyclePreview = useMemo(() => {
     if (
@@ -111,6 +114,7 @@ export function EcAutoStatusCard({ deviceId, liveEc }: EcAutoStatusCardProps) {
   }
 
   const showNextCheck =
+    link.isLive &&
     ecConfig.auto_enabled &&
     !isDosando &&
     !isAguardandoRecirculacao &&
@@ -145,11 +149,11 @@ export function EcAutoStatusCard({ deviceId, liveEc }: EcAutoStatusCardProps) {
           autoActiveLabel={ec.autoActive}
           autoInactiveLabel={ec.autoInactive}
           isLoading={ecConfig.isLoading}
-          isDosando={isDosando}
+          isDosando={link.isLive && isDosando}
           dosandoLabel={ec.dosing}
-          isAguardandoRecirculacao={isAguardandoRecirculacao}
-          operationRemainingSec={operationRemainingSec}
-          cycleRemainingSec={operationCycleRemainingSec}
+          isAguardandoRecirculacao={link.isLive && isAguardandoRecirculacao}
+          operationRemainingSec={link.isLive ? operationRemainingSec : 0}
+          cycleRemainingSec={link.isLive ? operationCycleRemainingSec : 0}
           cycleLabel={ec.cycleBadge}
           showNextCheck={showNextCheck}
           nextCheckInSec={nextCheckInSec}
@@ -158,6 +162,7 @@ export function EcAutoStatusCard({ deviceId, liveEc }: EcAutoStatusCardProps) {
           operationInterrupted={operationInterrupted}
         >
           <MixInterlockBadge levels={levels} />
+          {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
         </OperationStateBadges>
 
         {dilutionState.isDraining && dilutionState.targetL > 0 && (

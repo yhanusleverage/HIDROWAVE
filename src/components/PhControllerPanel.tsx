@@ -15,6 +15,8 @@ import {
 } from '@heroicons/react/24/outline';
 import { supabase } from '@/lib/supabase';
 import { usePhOperationState } from '@/hooks/usePhOperationState';
+import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
+import { DeviceLinkBadge } from '@/components/DeviceLinkBadge';
 import { formatSensorValue } from '@/lib/format-sensor-value';
 import { PhDosageDetail } from '@/components/PhDosageDetail';
 import OperationStateBadges from '@/components/OperationStateBadges';
@@ -809,7 +811,9 @@ export default function PhControllerPanel({
 
   const formatCountdown = (totalSec: number): string => formatCycleDuration(totalSec);
 
+  const link = useDeviceLinkStatus(deviceId);
   const showNextCheck =
+    link.isLive &&
     autoEnabled &&
     !phOp.isDosando &&
     !phOp.isAguardandoRecirculacao &&
@@ -1141,6 +1145,7 @@ export default function PhControllerPanel({
             nextCheckLabel={ph.nextCheck}
             accent="violet"
           />
+          {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
         </div>
         <button
           onClick={(e) => {

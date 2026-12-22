@@ -8,6 +8,7 @@ import {
 import { HW_BADGE } from '@/lib/design-tokens';
 import type { LevelSensorsState } from '@/hooks/useLevelSensors';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
 
 const badgeBase =
   'inline-flex items-center gap-1.5 font-semibold rounded-full border whitespace-nowrap';
@@ -25,6 +26,11 @@ export function MixInterlockBadge({
   const { t } = useLanguage();
   const m = t.automacao.mixInterlock;
   const sizeClass = variant === 'header' ? 'text-xs px-2 py-0.5' : 'text-sm px-2.5 py-1';
+  const link = useDeviceLinkStatus();
+
+  if (link.isOffline) {
+    return null;
+  }
 
   if (levels.circulationTyped === null && levels.circulationMixOk === null) {
     return null;

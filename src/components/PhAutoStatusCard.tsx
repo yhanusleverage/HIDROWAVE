@@ -11,6 +11,8 @@ import { usePhOperationState } from '@/hooks/usePhOperationState';
 import { useHydroEcReading } from '@/hooks/useHydroEcReading';
 import { useLevelSensors } from '@/hooks/useLevelSensors';
 import { MixInterlockBadge } from '@/components/MixInterlockBadge';
+import { DeviceLinkBadge } from '@/components/DeviceLinkBadge';
+import { useDeviceLinkStatus } from '@/hooks/useDeviceLinkStatus';
 import { phErrorAbs, previewPhDoseOperatorMl } from '@/lib/ph-control-display';
 import {
   estimatePhCycleBreakdown,
@@ -65,6 +67,7 @@ export function PhAutoStatusCard({ deviceId, livePh }: PhAutoStatusCardProps) {
   );
   const phAtual = useSharedPv ? livePh ?? null : phFromHook;
   const levels = useLevelSensors(deviceId, active);
+  const link = useDeviceLinkStatus(deviceId);
   const phError =
     phAtual != null && phConfig.ph_setpoint > 0
       ? phErrorAbs(phConfig.ph_setpoint, phAtual)
@@ -168,6 +171,7 @@ export function PhAutoStatusCard({ deviceId, livePh }: PhAutoStatusCardProps) {
   }
 
   const showNextCheck =
+    link.isLive &&
     phConfig.auto_enabled &&
     !isDosando &&
     !isAguardandoRecirculacao &&
@@ -201,15 +205,15 @@ export function PhAutoStatusCard({ deviceId, livePh }: PhAutoStatusCardProps) {
           autoActiveLabel={ph.autoActive}
           autoInactiveLabel={ph.autoInactive}
           isLoading={phConfig.isLoading}
-          isDosando={isDosando}
+          isDosando={link.isLive && isDosando}
           dosandoLabel={
             isDosando && operationRemainingSec > 0
               ? ph.dosingTimed.replace('{n}', String(operationRemainingSec))
               : ph.dosing
           }
-          isAguardandoRecirculacao={isAguardandoRecirculacao}
-          operationRemainingSec={operationRemainingSec}
-          cycleRemainingSec={operationCycleRemainingSec}
+          isAguardandoRecirculacao={link.isLive && isAguardandoRecirculacao}
+          operationRemainingSec={link.isLive ? operationRemainingSec : 0}
+          cycleRemainingSec={link.isLive ? operationCycleRemainingSec : 0}
           cycleLabel={ph.cycleBadge}
           showNextCheck={showNextCheck}
           nextCheckInSec={nextCheckInSec}
@@ -218,6 +222,7 @@ export function PhAutoStatusCard({ deviceId, livePh }: PhAutoStatusCardProps) {
           operationInterrupted={operationInterrupted}
         >
           <MixInterlockBadge levels={levels} />
+          {!link.isLive && <DeviceLinkBadge deviceId={deviceId} />}
         </OperationStateBadges>
 
         <AutoControlStatusMetrics
