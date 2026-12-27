@@ -24,6 +24,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useActiveDevice } from '@/contexts/ActiveDeviceContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { toBcp47 } from '@/lib/locale';
+import { getPhStatus } from '@/lib/ph-status';
 import { DeviceMasterSelect } from '@/components/DeviceMasterSelect';
 import QuemSomosTeaser from '@/components/QuemSomosTeaser';
 import { DashboardChartsSection } from '@/components/dashboard/DashboardChartsSection';
@@ -333,12 +334,7 @@ export default function DashboardPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userEmail, selectedDeviceId]);
 
-  // Function to determine pH status
-  const getPHStatus = (ph: number): 'normal' | 'warning' | 'danger' => {
-    if (ph < 5.5 || ph > 7.0) return 'danger';
-    if (ph < 5.8 || ph > 6.8) return 'warning';
-    return 'normal';
-  };
+  const getPHStatus = getPhStatus;
 
   const displayPh = useMemo(
     () => resolveLivePhForDisplay(hydroData, hydroSensorUpdatedAt),

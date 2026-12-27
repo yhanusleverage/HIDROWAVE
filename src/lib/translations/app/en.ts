@@ -1474,9 +1474,9 @@ export const appEn: AppTranslations = {
     phConfigTitle: 'Configure pH thresholds',
     phConfigHint: 'Set pH values to determine alert statuses.',
     phDevNote: '⚠️ Feature in development. Current thresholds are:',
-    phNormal: '• Normal: 5.8 - 6.8',
-    phWarning: '• Warning: 5.5-5.8 or 6.8-7.0',
-    phDanger: '• Danger: < 5.5 or > 7.0',
+    phNormal: '• Normal: 5.80 - 6.25',
+    phWarning: '• Warning: 5.50-5.79 or 6.26-6.50',
+    phDanger: '• Danger: < 5.50 or > 6.50',
     auto: {
       openAutomacao: 'Open automation →',
       ecErrorAbs: 'Error (|EC − SP|)',

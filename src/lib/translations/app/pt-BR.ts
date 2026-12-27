@@ -1479,9 +1479,9 @@ export const appPtBR: AppTranslations = {
     phConfigTitle: 'Configurar Umbrales de pH',
     phConfigHint: 'Configure os valores de pH para determinar os status de alerta.',
     phDevNote: '⚠️ Funcionalidade em desenvolvimento. Atualmente os umbrales são:',
-    phNormal: '• Normal: 5.8 - 6.8',
-    phWarning: '• Aviso: 5.5-5.8 ou 6.8-7.0',
-    phDanger: '• Perigo: < 5.5 ou > 7.0',
+    phNormal: '• Normal: 5.80 - 6.25',
+    phWarning: '• Aviso: 5.50-5.79 ou 6.26-6.50',
+    phDanger: '• Perigo: < 5.50 ou > 6.50',
     auto: {
       openAutomacao: 'Abrir automação →',
       ecErrorAbs: 'Erro (|EC − SP|)',

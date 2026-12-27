@@ -2,8 +2,8 @@
 import { isSentinelHydroRow } from '@/lib/realtime/hydro-sensor';
 export const HYDRO_EC_FALLBACK_MS = 30 * 1000;
 
-/** EC plausível para hidroponia (µS/cm) — alinhado ao interlock firmware. */
-export const EC_MIN_PLAUSIBLE = 100;
+/** EC de telemetría / Auto EC (µS/cm) — alinhado ao firmware: 0–10000. */
+export const EC_MIN_PLAUSIBLE = 0;
 export const EC_MAX_PLAUSIBLE = 10_000;
 
 /** Coluna `tds` legacy em hydro_measurements — interpretada como µS/cm directo. */
@@ -44,7 +44,7 @@ export function resolveEc(
   return fromLegacyTds !== 0 ? fromLegacyTds : null;
 }
 
-/** EC com QC — retorna null se inválido (interlock Auto EC / dosagem). */
+/** EC com QC — retorna null se inválido. Aceita 0–10000, alinhado ao firmware. */
 export function resolveEcPlausible(
   row: { ec?: number | null; tds?: number | null } | null | undefined
 ): number | null {
