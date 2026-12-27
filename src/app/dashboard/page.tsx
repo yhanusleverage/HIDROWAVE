@@ -629,6 +629,7 @@ export default function DashboardPage() {
               <ul className="mt-2 text-xs text-yellow-300/70 space-y-1">
                 <li>{d.tempNormal}</li>
                 <li>{d.tempWarning}</li>
+                <li>{d.tempDanger}</li>
               </ul>
             </div>
             <button

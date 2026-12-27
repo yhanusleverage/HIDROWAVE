@@ -22,6 +22,11 @@ const finiteNonZero = (v: unknown): boolean => {
   return Number.isFinite(n) && n !== 0;
 };
 
+const finiteNumber = (v: unknown): boolean => {
+  if (v == null) return false;
+  return Number.isFinite(Number(v));
+};
+
 /** Fila legacy / levels-only rellenada con ceros — no es lectura de sonda. */
 export function isSentinelHydroRow(row: HydroSensorRow | null | undefined): boolean {
   if (!row) return false;
@@ -48,7 +53,7 @@ export function hasPhReading(row: HydroSensorRow | null | undefined): boolean {
 
 export function hasEcReading(row: HydroSensorRow | null | undefined): boolean {
   if (!row || isSentinelHydroRow(row)) return false;
-  return finiteNonZero(row.ec) || finiteNonZero(row.ec_raw) || finiteNonZero(row.tds);
+  return finiteNumber(row.ec) || finiteNumber(row.ec_raw) || finiteNonZero(row.tds);
 }
 
 export function hasTemperatureReading(row: HydroSensorRow | null | undefined): boolean {

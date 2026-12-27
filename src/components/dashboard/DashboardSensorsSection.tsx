@@ -9,6 +9,7 @@ import { HwBadge } from '@/components/ui/HwBadge';
 import { HydroMeasurement, EnvironmentMeasurement } from '@/lib/supabase';
 import { hasFreshHydroSensorReading } from '@/lib/realtime/hydro-freshness';
 import { formatSensorValue } from '@/lib/format-sensor-value';
+import { getWaterTempStatus } from '@/lib/water-temp-status';
 import { AdjustmentsHorizontalIcon } from '@heroicons/react/24/outline';
 import { useLanguage } from '@/contexts/LanguageContext';
 
@@ -90,15 +91,10 @@ export function DashboardSensorsSection({
           <div className="relative">
             <SensorCard
               title={d.tempWater}
+              domain="temp"
               value={displayTemp !== null ? formatSensorValue(displayTemp, 1) : '--'}
               unit="°C"
-              status={
-                displayTemp !== null
-                  ? displayTemp < 18 || displayTemp > 26
-                    ? 'warning'
-                    : 'normal'
-                  : 'normal'
-              }
+              status={displayTemp !== null ? getWaterTempStatus(displayTemp) : 'normal'}
             />
             <button
               type="button"

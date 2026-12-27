@@ -1473,8 +1473,9 @@ export const appPtBR: AppTranslations = {
     tempConfigHint:
       'Configure os valores de temperatura da água em °C para determinar os status de alerta.',
     tempDevNote: '⚠️ Funcionalidade em desenvolvimento. Atualmente os umbrales são:',
-    tempNormal: '• Normal: 18°C - 26°C',
-    tempWarning: '• Aviso: Fora do range normal',
+    tempNormal: '• Normal: 18°C - 23.9°C',
+    tempWarning: '• Aviso: 24°C - 25°C',
+    tempDanger: '• Perigo: < 18°C ou > 25°C',
     phConfigTitle: 'Configurar Umbrales de pH',
     phConfigHint: 'Configure os valores de pH para determinar os status de alerta.',
     phDevNote: '⚠️ Funcionalidade em desenvolvimento. Atualmente os umbrales são:',

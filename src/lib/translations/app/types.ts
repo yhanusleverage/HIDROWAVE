@@ -1342,6 +1342,7 @@ export interface AppTranslations {
     tempDevNote: string;
     tempNormal: string;
     tempWarning: string;
+    tempDanger: string;
     phConfigTitle: string;
     phConfigHint: string;
     phDevNote: string;

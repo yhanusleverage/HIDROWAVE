@@ -11,7 +11,7 @@ type SensorCardProps = {
   unit?: string;
   icon?: React.ReactNode;
   status?: 'normal' | 'warning' | 'danger';
-  domain?: 'ph' | 'ec' | 'brand';
+  domain?: 'ph' | 'ec' | 'temp' | 'brand';
 };
 
 const statusAccent: Record<NonNullable<SensorCardProps['status']>, HwAccent> = {
@@ -28,6 +28,7 @@ function resolveAccent(
   if (status === 'danger') return 'danger';
   if (domain === 'ph') return 'ph';
   if (domain === 'ec') return 'ec';
+  if (domain === 'temp') return 'ok';
   return 'brand';
 }
 
@@ -36,6 +37,7 @@ function valueColor(status: SensorCardProps['status'], domain: SensorCardProps['
   if (status === 'danger') return HW_TEXT.danger;
   if (domain === 'ph') return HW_TEXT.ph;
   if (domain === 'ec') return HW_TEXT.ec;
+  if (domain === 'temp') return HW_TEXT.ok;
   return HW_TEXT.brand;
 }
 
@@ -54,6 +56,7 @@ export default function SensorCard({
     danger: t.common.statusDanger,
   };
   const accent = resolveAccent(status, domain);
+  const badgeAccent = domain === 'temp' && status === 'normal' ? 'ok' : statusAccent[status];
 
   return (
     <InstrumentCard accent={accent} className="shadow-lg transition-all">
@@ -67,7 +70,7 @@ export default function SensorCard({
         </span>
         {unit && <span className="ml-1 text-lg text-dark-textSecondary">{unit}</span>}
       </div>
-      <div className={`mt-2 px-2 py-1 rounded-full text-xs font-medium border inline-block ${HW_BADGE[statusAccent[status]]}`}>
+      <div className={`mt-2 px-2 py-1 rounded-full text-xs font-medium border inline-block ${HW_BADGE[badgeAccent]}`}>
         {statusText[status]}
       </div>
     </InstrumentCard>

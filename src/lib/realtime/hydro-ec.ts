@@ -24,20 +24,22 @@ export function isPlausibleEc(ec: number | null | undefined): ec is number {
   return n >= EC_MIN_PLAUSIBLE && n <= EC_MAX_PLAUSIBLE;
 }
 
-/** EC direto ou derivado de coluna tds legacy — sem filtro de intervalo. */
+function finiteEc(value: number | null | undefined): number | null {
+  if (value === null || value === undefined) return null;
+  const n = Number(value);
+  if (!Number.isFinite(n)) return null;
+  return n;
+}
+
+/** EC direto ou derivado de coluna tds legacy — sem filtro de intervalo. Aceita 0. */
 export function resolveEc(
   row: { ec?: number | null; ec_raw?: number | null; tds?: number | null } | null | undefined
 ): number | null {
   if (!row || isSentinelHydroRow(row)) return null;
-  if (row.ec != null && !Number.isNaN(Number(row.ec))) {
-    const ec = Number(row.ec);
-    return ec !== 0 ? ec : null;
-  }
-  if (row.ec_raw != null && !Number.isNaN(Number(row.ec_raw))) {
-    const raw = Number(row.ec_raw);
-    if (Number.isFinite(raw) && raw !== 0) return raw;
-    if (raw === 0) return null;
-  }
+  const fromEc = finiteEc(row.ec);
+  if (fromEc !== null) return fromEc;
+  const fromRaw = finiteEc(row.ec_raw);
+  if (fromRaw !== null) return fromRaw;
   const fromLegacyTds = legacyTdsAsEc(row.tds);
   return fromLegacyTds !== 0 ? fromLegacyTds : null;
 }
